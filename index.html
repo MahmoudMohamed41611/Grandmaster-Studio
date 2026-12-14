@@ -1901,88 +1901,87 @@
     async bootRealStockfish() {
       if (this.ready) return true;
 
-      // Prefer the full Stockfish 19 network. The multi-threaded build is only
-      // usable when the hosting page is cross-origin isolated; otherwise use
-      // the full single-thread build (works on ordinary static hosting).
-      const base = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
-      const candidates = [];
-      // Keep one search thread on modest CPUs: several NNUE threads can
-      // saturate the device and make the whole page feel frozen.
-      candidates.push({
-        label: "Stockfish 19 Full NNUE • Single-thread (Balanced)",
-        scriptUrl: base + "stockfish-19-single.js",
-        baseDir: base,
-        threads: 1,
-        hash: 24
-      });
-      // Smaller network is a clearly labelled fallback only if the full 94 MB
-      // engine cannot be downloaded or initialized on this device/browser.
-      candidates.push({
-        label: "Stockfish 19 Lite NNUE • Fallback",
+      // Use the official Stockfish.js GitHub release assets directly.
+      // jsDelivr rejects the entire npm package because its combined size
+      // exceeds the CDN package limit, even when requesting the small Lite files.
+      // Lite single-thread is the recommended static-hosting build and needs
+      // no cross-origin isolation headers.
+      const base = "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/";
+      const cand = {
+        label: "Stockfish 19 Lite NNUE • Single-thread",
         scriptUrl: base + "stockfish-19-lite-single.js",
         baseDir: base,
         threads: 1,
         hash: 32
-      });
+      };
+      this.bootError = "";
 
-      for (const cand of candidates) {
-        try {
-          const workerBootstrap = `
-            self.Module = self.Module || {};
-            self.Module.locateFile = function(path) {
-              if (/^https?:\/\//.test(path)) return path;
-              return ${JSON.stringify(cand.baseDir)} + path;
-            };
-            importScripts(${JSON.stringify(cand.scriptUrl)});
-          `;
-          const blob = new Blob([workerBootstrap], { type: "application/javascript" });
-          const blobUrl = URL.createObjectURL(blob);
-          const worker = new Worker(blobUrl);
+      try {
+        const workerBootstrap = `
+          self.Module = self.Module || {};
+          self.Module.locateFile = function(path) {
+            if (/^https?:\/\//.test(path)) return path;
+            return ${JSON.stringify(cand.baseDir)} + path;
+          };
+          importScripts(${JSON.stringify(cand.scriptUrl)});
+        `;
+        const blob = new Blob([workerBootstrap], { type: "application/javascript" });
+        const blobUrl = URL.createObjectURL(blob);
+        const worker = new Worker(blobUrl);
 
-          const booted = await new Promise((resolve) => {
-            let gotUciOk = false;
-            const timeout = setTimeout(() => {
+        const booted = await new Promise((resolve) => {
+          let gotUciOk = false;
+          let settled = false;
+          const finish = (value, reason = "") => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            if (reason) this.bootError = reason;
+            if (!value) {
               try { worker.terminate(); } catch (_) {}
-              resolve(false);
-            }, 180000);
-            worker.onerror = () => {
-              clearTimeout(timeout);
-              try { worker.terminate(); } catch (_) {}
-              resolve(false);
-            };
-            worker.onmessage = (e) => {
-              const line = typeof e.data === "string" ? e.data : (e.data && e.data.data ? e.data.data : "");
-              if (!line) return;
-              if (line === "uciok") {
-                gotUciOk = true;
-                worker.postMessage("isready");
-              } else if (line === "readyok" && gotUciOk) {
-                clearTimeout(timeout);
-                resolve(true);
-              }
-            };
-            worker.postMessage("uci");
-          });
-          URL.revokeObjectURL(blobUrl);
+            }
+            resolve(value);
+          };
+          const timeout = setTimeout(() => {
+            finish(false, "Engine startup timed out while loading the JS/WASM files.");
+          }, 60000);
+          worker.onerror = (event) => {
+            const detail = event && event.message ? event.message : "Worker script/WASM loading error.";
+            finish(false, detail);
+          };
+          worker.onmessageerror = () => finish(false, "Could not read a message from the Stockfish worker.");
+          worker.onmessage = (e) => {
+            const line = typeof e.data === "string" ? e.data : (e.data && e.data.data ? e.data.data : "");
+            if (!line) return;
+            if (line === "uciok") {
+              gotUciOk = true;
+              worker.postMessage("isready");
+            } else if (line === "readyok" && gotUciOk) {
+              finish(true);
+            }
+          };
+          worker.postMessage("uci");
+        });
+        URL.revokeObjectURL(blobUrl);
 
-          if (booted) {
-            this.worker = worker;
-            this.ready = true;
-            this.engineLabel = cand.label;
-            this.engineThreads = cand.threads;
-            this._attachRuntimeListeners();
-            this.worker.postMessage(`setoption name Threads value ${cand.threads}`);
-            this.worker.postMessage(`setoption name Hash value ${cand.hash}`);
-            this.worker.postMessage("setoption name MultiPV value 1");
-            this.worker.postMessage("setoption name UCI_AnalyseMode value true");
-            await this._waitReady();
-            SF_CACHE.clear();
-            return true;
-          }
-        } catch (_) {
-          // Try the next Stockfish 19 build.
+        if (booted) {
+          this.worker = worker;
+          this.ready = true;
+          this.engineLabel = cand.label;
+          this.engineThreads = cand.threads;
+          this._attachRuntimeListeners();
+          this.worker.postMessage(`setoption name Threads value ${cand.threads}`);
+          this.worker.postMessage(`setoption name Hash value ${cand.hash}`);
+          this.worker.postMessage("setoption name MultiPV value 1");
+          this.worker.postMessage("setoption name UCI_AnalyseMode value true");
+          await this._waitReady();
+          SF_CACHE.clear();
+          return true;
         }
+      } catch (err) {
+        this.bootError = err && err.message ? err.message : String(err);
       }
+
       this.ready = false;
       this.engineLabel = "Stockfish unavailable";
       return false;
@@ -3253,7 +3252,7 @@
       showToast(`${sfEngine.engineLabel} connected!`);
       goToPly(currentPly);
     } else {
-      badge.textContent = "Stockfish 19 unavailable • local fallback";
+      badge.textContent = `Stockfish unavailable • ${sfEngine.bootError || "Local fallback active"}`;
       badge.classList.add("offline");
       goToPly(currentPly);
     }
