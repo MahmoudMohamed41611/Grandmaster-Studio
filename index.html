@@ -824,7 +824,56 @@
     @media (min-width: 861px) {
       body.playing .board-container { width: 100%; }
     }
-  </style>
+  
+
+    /* Grandmaster Puzzles hub */
+    .puzzles-page{display:none;max-width:1120px;margin:18px auto;padding:0 14px 30px}
+    .puzzles-page.active{display:block}
+    .puzzles-hero{background:linear-gradient(135deg,#263a20,#262421 72%);border:1px solid #496a35;border-radius:12px;padding:18px;margin-bottom:14px}
+    .puzzles-hero h1{font-size:clamp(22px,4vw,30px);margin:0 0 7px}
+    .puzzles-hero p{color:#d0d0c8;font-size:13px;line-height:1.6;margin:0}
+    .puzzles-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+    .puzzles-toolbar label{font-size:12px;font-weight:700;color:var(--text-muted)}
+    .puzzles-toolbar select{background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:7px;padding:9px;min-height:38px}
+    .puzzles-toolbar button{min-height:38px}
+    .puzzles-workspace{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:12px;align-items:start}
+    .puzzle-frame-card,.puzzle-info-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:11px;overflow:hidden}
+    .puzzle-frame-card{padding:9px}
+    .puzzle-frame-card iframe{display:block;width:100%;height:min(76vh,760px);min-height:540px;border:0;border-radius:8px;background:#222}
+    .puzzle-info-card{padding:14px}
+    .puzzle-info-card h3{font-size:15px;margin:0 0 10px}
+    .puzzle-feature{padding:9px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;margin:8px 0;font-size:12px;line-height:1.5}
+    .puzzle-info-card p{font-size:11px;line-height:1.65;color:var(--text-muted)}
+    .puzzles-nav-active{background:var(--accent)!important;color:#111!important;border-color:var(--accent)!important}
+    @media(max-width:760px){.puzzles-workspace{grid-template-columns:1fr}.puzzle-frame-card iframe{height:68vh;min-height:480px}.puzzle-info-card{order:2}}
+    @media(max-width:560px){.puzzles-page{padding-left:10px;padding-right:10px}.puzzles-hero{padding:14px}}
+
+  
+    .native-puzzle-layout{display:grid;grid-template-columns:minmax(280px,620px) minmax(230px,330px);gap:16px;align-items:start;max-width:1000px;margin:16px auto 30px}
+    .native-puzzle-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0}
+    .native-puzzle-top,.native-puzzle-bottom{display:flex;justify-content:space-between;gap:10px;color:var(--text-muted);font-size:13px;padding:2px 4px 10px}
+    .puzzle-board-wrapper{display:flex;align-items:stretch;gap:8px;width:100%;max-width:620px;margin:0 auto}
+    .native-puzzle-board{position:relative;flex:1 1 auto;width:100%;min-width:0;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));overflow:hidden;border-radius:7px;border:2px solid var(--border);touch-action:manipulation;user-select:none;background:var(--sq-dark);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    .puzzle-eval-bar{width:18px;min-width:18px;background:#23211e;border:1px solid var(--border);border-radius:6px;overflow:hidden;position:relative}
+    .puzzle-eval-white{position:absolute;left:0;right:0;bottom:0;height:50%;background:#f2f2f2}
+    .native-puzzle-square{border:0;border-radius:0;padding:0;min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;cursor:pointer;touch-action:manipulation;overflow:hidden}
+    .native-puzzle-square.light{background:var(--sq-light)}.native-puzzle-square.dark{background:var(--sq-dark)}
+    .native-puzzle-square.selected:after,.native-puzzle-square.last:after{content:"";position:absolute;inset:0;background:var(--sq-select);pointer-events:none}
+    .native-puzzle-square.last:after{background:var(--sq-last)}
+    .native-puzzle-square.hint-square{box-shadow:inset 0 0 0 4px rgba(80,190,70,.95)}
+    .native-puzzle-square.target:before{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(0,0,0,.24);z-index:2}
+    .native-puzzle-square.target:has(.puzzle-piece):before{width:84%;height:84%;background:transparent;border:4px solid rgba(0,0,0,.27)}
+    .puzzle-piece{width:85%;height:85%;display:block;z-index:1;pointer-events:none}
+    .puzzle-piece svg{width:100%;height:100%;display:block}
+    .puzzle-rank,.puzzle-file{position:absolute;font-style:normal;font-size:10px;font-weight:800;line-height:1;z-index:3;pointer-events:none}
+    .puzzle-rank{top:2px;left:3px}.puzzle-file{bottom:2px;right:3px}
+    .native-puzzle-square.light .puzzle-rank,.native-puzzle-square.light .puzzle-file{color:var(--sq-dark)}.native-puzzle-square.dark .puzzle-rank,.native-puzzle-square.dark .puzzle-file{color:var(--sq-light)}
+    .native-puzzle-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.native-puzzle-controls button{flex:1;min-width:100px;padding:10px 8px;font-size:13px}
+    .puzzle-feedback{margin-top:10px;padding:11px 12px;border-radius:9px;background:var(--bg-card);color:var(--text-main);font-size:14px;line-height:1.45;min-height:42px}.puzzle-feedback.good{background:#20351e;color:#b8ee9b}.puzzle-feedback.bad{background:#3b2522;color:#ffb6a9}
+    .puzzle-loading{grid-column:1/-1;display:grid;place-items:center;text-align:center;padding:45px 15px;color:#ddd;min-height:180px}.puzzle-info-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+    @media(max-width:760px){.native-puzzle-layout{grid-template-columns:minmax(0,1fr);gap:12px;margin:12px auto}.native-puzzle-card{padding:10px}.puzzle-board-wrapper{gap:6px}.puzzle-eval-bar{width:14px;min-width:14px}.native-puzzle-controls button{min-width:85px}}
+</style>
+<style id="puzzle-analysis-actions">#puzzleAnalyzeBtn[hidden]{display:none!important}#puzzleAnalyzeBtn{border-color:var(--accent);color:#d9f4c0}</style>
 </head>
 <body>
 
@@ -841,6 +890,7 @@
       <option value="16">Depth 16 (Very Deep)</option>
     </select>
     <button type="button" id="btnEventsPage" aria-pressed="false">♟ Events &amp; WCC</button>
+    <button type="button" id="btnPuzzlesPage" aria-pressed="false">🧩 Puzzles</button>
     <button type="button" id="btnPlayBot">🤖 Play</button>
     <button type="button" id="btnReset">New Board</button>
     <button type="button" id="btnFlip">Flip</button>
@@ -1161,6 +1211,137 @@
     </div>
     <div class="events-empty" id="eventsEmpty">No events in this filter.</div>
     <p class="events-note">Sources: FIDE, Chess.com, ChessEver event calendar.</p>
+  </div>
+</section>
+
+<section class="puzzles-page" id="puzzlesPage" aria-label="Grandmaster Puzzles">
+  <div class="puzzles-hero">
+    <h1>🧩 Grandmaster Puzzles</h1>
+    <p>Train tactics on a native board — solve puzzles without leaving Grandmaster Studio.</p>
+  </div>
+  <div class="puzzles-toolbar">
+    <label for="puzzleTheme">TRAINING THEME</label>
+    <select id="puzzleTheme" aria-label="Puzzle theme">
+      <option value="">Mixed · All themes</option>
+      <optgroup label="Game phases & endgames">
+        <option value="opening">Opening</option>
+        <option value="middlegame">Middlegame</option>
+        <option value="endgame">Endgame</option>
+        <option value="rookEndgame">Rook endgame</option>
+        <option value="bishopEndgame">Bishop endgame</option>
+        <option value="pawnEndgame">Pawn endgame</option>
+        <option value="knightEndgame">Knight endgame</option>
+        <option value="queenEndgame">Queen endgame</option>
+        <option value="queenRookEndgame">Queen & rook endgame</option>
+      </optgroup>
+      <optgroup label="Tactical motifs">
+        <option value="advancedPawn">Advanced pawn</option>
+        <option value="attackingF2F7">Attack on f2 / f7</option>
+        <option value="capturingDefender">Capture the defender</option>
+        <option value="discoveredAttack">Discovered attack</option>
+        <option value="doubleCheck">Double check</option>
+        <option value="exposedKing">Exposed king</option>
+        <option value="fork">Fork</option>
+        <option value="hangingPiece">Hanging piece</option>
+        <option value="kingsideAttack">Kingside attack</option>
+        <option value="pin">Pin</option>
+        <option value="queensideAttack">Queenside attack</option>
+        <option value="sacrifice">Sacrifice</option>
+        <option value="skewer">Skewer</option>
+        <option value="trappedPiece">Trapped piece</option>
+      </optgroup>
+      <optgroup label="Advanced tactics">
+        <option value="attraction">Attraction</option>
+        <option value="clearance">Clearance</option>
+        <option value="collinearMove">Collinear move</option>
+        <option value="discoveredCheck">Discovered check</option>
+        <option value="defensiveMove">Defensive move</option>
+        <option value="deflection">Deflection / overload</option>
+        <option value="interference">Interference</option>
+        <option value="intermezzo">Intermezzo / zwischenzug</option>
+        <option value="quietMove">Quiet move</option>
+        <option value="xRayAttack">X-ray attack</option>
+        <option value="zugzwang">Zugzwang</option>
+      </optgroup>
+      <optgroup label="Checkmates">
+        <option value="mate">Checkmate</option>
+        <option value="mateIn1">Mate in 1</option>
+        <option value="mateIn2">Mate in 2</option>
+        <option value="mateIn3">Mate in 3</option>
+        <option value="mateIn4">Mate in 4</option>
+        <option value="mateIn5">Mate in 5 or more</option>
+      </optgroup>
+      <optgroup label="Named mating patterns">
+        <option value="anastasiaMate">Anastasia's mate</option>
+        <option value="arabianMate">Arabian mate</option>
+        <option value="backRankMate">Back-rank mate</option>
+        <option value="balestraMate">Balestra mate</option>
+        <option value="blindSwineMate">Blind swine mate</option>
+        <option value="bodenMate">Boden's mate</option>
+        <option value="cornerMate">Corner mate</option>
+        <option value="doubleBishopMate">Double-bishop mate</option>
+        <option value="dovetailMate">Dovetail mate</option>
+        <option value="epauletteMate">Epaulette mate</option>
+        <option value="hookMate">Hook mate</option>
+        <option value="killBoxMate">Kill-box mate</option>
+        <option value="pillsburysMate">Pillsbury's mate</option>
+        <option value="morphysMate">Morphy's mate</option>
+        <option value="operaMate">Opera mate</option>
+        <option value="swallowstailMate">Swallow's-tail mate</option>
+        <option value="triangleMate">Triangle mate</option>
+        <option value="vukovicMate">Vukovic mate</option>
+        <option value="smotheredMate">Smothered mate</option>
+      </optgroup>
+      <optgroup label="Special moves">
+        <option value="castling">Castling</option>
+        <option value="enPassant">En passant</option>
+        <option value="promotion">Promotion</option>
+        <option value="underPromotion">Underpromotion</option>
+      </optgroup>
+      <optgroup label="Puzzle goals">
+        <option value="equality">Find equality / save the draw</option>
+        <option value="advantage">Find an advantage</option>
+        <option value="crushing">Find a crushing continuation</option>
+      </optgroup>
+      <optgroup label="Puzzle length">
+        <option value="oneMove">One-move puzzle</option>
+        <option value="short">Short puzzle</option>
+        <option value="long">Long puzzle</option>
+        <option value="veryLong">Very long puzzle</option>
+      </optgroup>
+      <optgroup label="Game origin">
+        <option value="master">Master games</option>
+        <option value="masterVsMaster">Master vs Master</option>
+        <option value="superGM">Super GM games</option>
+      </optgroup>
+    </select>
+    <button type="button" class="primary" id="reloadPuzzleFrame">↻ New puzzle</button>
+    <button type="button" id="puzzlesBack">← Analysis Board</button>
+  </div>
+  <div class="native-puzzle-layout">
+    <div class="native-puzzle-card">
+      <div class="native-puzzle-top"><span id="puzzleSideLabel">Loading puzzle…</span><span id="puzzleRating">—</span></div>
+      <div class="puzzle-board-wrapper">
+        <div class="puzzle-eval-bar" aria-hidden="true"><div class="puzzle-eval-white"></div><span> </span></div>
+        <div id="nativePuzzleBoard" class="native-puzzle-board" aria-label="Interactive chess puzzle board"></div>
+      </div>
+      <div class="native-puzzle-bottom"><span id="puzzleTurnLabel">Please wait</span><span id="puzzleProgress"></span></div>
+      <div class="native-puzzle-controls">
+        <button type="button" id="puzzleHintBtn">💡 Hint</button>
+        <button type="button" id="puzzleSolutionBtn">Show solution</button>
+        <button type="button" id="puzzleAnalyzeBtn" hidden>Analyze puzzle</button>
+        <button type="button" class="primary" id="puzzleNextBtn">Next puzzle ↻</button>
+      </div>
+      <div id="puzzleFeedback" class="puzzle-feedback" role="status" aria-live="polite">Loading a puzzle from Lichess…</div>
+    </div>
+    <aside class="puzzle-info-card">
+      <h3>Train like a master</h3>
+      <div class="puzzle-feature">♟ <strong>Large puzzle pool</strong><br>Fresh puzzles from the Lichess puzzle API.</div>
+      <div class="puzzle-feature">🎯 <strong>Choose your theme</strong><br>Forks, pins, mating patterns, endgames and more.</div>
+      <div class="puzzle-feature">💡 <strong>Hints &amp; feedback</strong><br>Get a hint, try a move, and review the solution.</div>
+      <p>Moves are checked on this page using Grandmaster Studio's chess rules. No Lichess page or external tab is opened when you play.</p>
+      <p id="puzzleSourceNote">Puzzle positions and solutions are supplied by Lichess.</p>
+    </aside>
   </div>
 </section>
 
@@ -1814,6 +1995,7 @@
     bN: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#1e1e1e"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#1e1e1e"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#ececec" stroke="#ececec"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#ececec" stroke="#ececec"/></g></svg>`,
     bP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#1e1e1e" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`
   };
+  window.GM_PIECE_SVG = PIECE_SVG;
 
   /* =========================================================
      2. ECO OPENING BOOK (95+ Verified Opening Theory Lines)
@@ -2568,6 +2750,7 @@
       }
     };
   })();
+  window.GM_SoundFX = SoundFX;
   ["pointerdown", "keydown"].forEach(ev =>
     document.addEventListener(ev, () => SoundFX.unlock(), { passive: true }));
 
@@ -3949,6 +4132,41 @@
   document.getElementById("btnAnalyze").onclick = () => runFullGameReview();
   document.getElementById("btnReturnMain").onclick = () => returnToMainLine();
 
+  // Load a completed puzzle line into the normal analysis board and review it with Stockfish.
+  window.GM_AnalyzePuzzle = async (startState, uciLine) => {
+    try {
+      if (!startState || !Array.isArray(uciLine) || !uciLine.length) throw new Error("Puzzle line is empty.");
+      if (Game.active) { showToast("Finish the current game before analyzing a puzzle."); return; }
+      let cur = cloneState(startState);
+      const newStates = [cloneState(cur)];
+      const newMoves = [];
+      for (const uci of uciLine) {
+        const move = uciToMove(cur, String(uci).toLowerCase());
+        if (!move) throw new Error("Could not replay the puzzle solution.");
+        const san = moveToSan(cur, move, generateLegalMoves(cur));
+        newMoves.push({ san, move, evalWhite: 0, classInfo: null, bestMove: null, lines: [], source: "" });
+        cur = makeMove(cur, move);
+        newStates.push(cloneState(cur));
+      }
+      states = newStates;
+      movesHistory = newMoves;
+      mainStates = newStates.map(cloneState);
+      mainMoves = newMoves.slice();
+      isSideline = false;
+      branchStartPly = 0;
+      currentPly = 0;
+      goToPly(0);
+      document.getElementById("puzzlesPage")?.classList.remove("active");
+      document.querySelector("main.layout")?.classList.remove("events-hidden");
+      document.getElementById("btnPuzzlesPage")?.classList.remove("puzzles-nav-active");
+      document.getElementById("btnPuzzlesPage")?.setAttribute("aria-pressed", "false");
+      showToast("Puzzle loaded on the analysis board. Starting Stockfish review…");
+      await runFullGameReview();
+    } catch (err) {
+      showToast(err.message || "Could not analyze this puzzle.");
+    }
+  };
+
   (function initSoundButton() {
     const btn = document.getElementById("btnSound");
     if (!btn) return;
@@ -4093,6 +4311,10 @@
   ];
 
   function showEvents(show){
+    const puzzles=document.getElementById('puzzlesPage');
+    const puzzlesToggle=document.getElementById('btnPuzzlesPage');
+    if(puzzles) puzzles.classList.remove('active');
+    if(puzzlesToggle){puzzlesToggle.classList.remove('puzzles-nav-active');puzzlesToggle.setAttribute('aria-pressed','false');}
     page.classList.toggle('active',show);
     board.classList.toggle('events-hidden',show);
     toggle.classList.toggle('events-nav-active',show);
@@ -4174,6 +4396,119 @@
     });
     document.getElementById('eventsEmpty').style.display=visible?'none':'block';
   }));
+})();
+</script>
+
+
+<script id="grandmasterPuzzlesScript">
+(function(){
+  const page=document.getElementById('puzzlesPage');
+  const board=document.querySelector('main.layout');
+  const events=document.getElementById('eventsPage');
+  const open=document.getElementById('btnPuzzlesPage');
+  const back=document.getElementById('puzzlesBack');
+  const theme=document.getElementById('puzzleTheme');
+  const eventsToggle=document.getElementById('btnEventsPage');
+  const boardEl=document.getElementById('nativePuzzleBoard');
+  const feedback=document.getElementById('puzzleFeedback');
+  const sideLabel=document.getElementById('puzzleSideLabel');
+  const turnLabel=document.getElementById('puzzleTurnLabel');
+  const ratingLabel=document.getElementById('puzzleRating');
+  const progressLabel=document.getElementById('puzzleProgress');
+  const hintBtn=document.getElementById('puzzleHintBtn');
+  const solutionBtn=document.getElementById('puzzleSolutionBtn');
+  const nextBtn=document.getElementById('puzzleNextBtn');
+  const analyzeBtn=document.getElementById('puzzleAnalyzeBtn');
+  const C=window.ChessCore;
+  if(!page||!board||!open||!back||!theme||!boardEl||!C)return;
+
+  const glyph={wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'};
+  let state=null, puzzleStartState=null, solver='w', solution=[], solutionIndex=0, selected=-1, legalTargets=[], hintLevel=0, locked=true, solved=false, flipped=false, requestNo=0, lastMove=null;
+  const name=i=>C.sqToName(i);
+  function setFeedback(t,kind=''){feedback.textContent=t;feedback.className='puzzle-feedback'+(kind?' '+kind:'');}
+  function showPuzzles(show){page.classList.toggle('active',show);board.classList.toggle('events-hidden',show);if(events)events.classList.remove('active');if(eventsToggle){eventsToggle.classList.remove('events-nav-active');eventsToggle.setAttribute('aria-pressed','false');eventsToggle.textContent='♟ Events & WCC';}open.classList.toggle('puzzles-nav-active',show);open.setAttribute('aria-pressed',String(show));window.scrollTo({top:0,behavior:'smooth'});if(show&&!state)loadPuzzle();}
+  function stateFromFen(fen){
+    const parts=String(fen||'').trim().split(/\s+/);if(parts.length<4)throw Error('Invalid puzzle position');
+    const rows=parts[0].split('/');if(rows.length!==8)throw Error('Invalid FEN');
+    const b=[];for(const row of rows){for(const ch of row){if(/[1-8]/.test(ch)){for(let n=0;n<Number(ch);n++)b.push(null);}else{const color=ch===ch.toUpperCase()?'w':'b';b.push(color+ch.toUpperCase());}}}
+    if(b.length!==64)throw Error('Invalid FEN board');
+    const cr=parts[2]||'-';return {board:b,turn:parts[1]==='b'?'b':'w',castling:{wK:cr.includes('K'),wQ:cr.includes('Q'),bK:cr.includes('k'),bQ:cr.includes('q')},ep:parts[3]==='-'?-1:C.nameToSq(parts[3]),halfmove:Number(parts[4]||0),fullmove:Number(parts[5]||1)};
+  }
+  function pgnTokens(pgn){
+    let x=String(pgn||'').replace(/^\s*\[[^\]]*\]\s*/gm,' ').replace(/\{[^}]*\}/g,' ').replace(/;[^\n]*/g,' ');
+    let out='',depth=0;for(const ch of x){if(ch==='('){depth++;continue;}if(ch===')'){depth=Math.max(0,depth-1);continue;}if(!depth)out+=ch;}
+    return out.replace(/\$\d+/g,' ').split(/\s+/).map(t=>t.replace(/^\d+\.(\.\.)?/,'').replace(/[!?]+$/,'')).filter(t=>t&&!/^\d+\.{1,3}$/.test(t)&&!['1-0','0-1','1/2-1/2','*'].includes(t));
+  }
+  function buildInitialPosition(data){
+    const p=data.puzzle||data;
+    const direct=p.positionFen||p.fen||(typeof p.initialPosition==='string'?p.initialPosition:(p.initialPosition&&p.initialPosition.fen));
+    if(direct)return stateFromFen(direct);
+    const game=data.game||{};let fenTag=(String(game.pgn||'').match(/\[FEN\s+"([^"]+)"\]/i)||[])[1];
+    let cur=fenTag?stateFromFen(fenTag):C.createInitialState();
+    const tokens=pgnTokens(game.pgn||'');const n=Number(p.initialPly||0);
+    for(let i=0;i<n;i++){const san=tokens[i];if(!san)break;const m=C.parseSanMove(cur,san);if(!m)throw Error('Could not replay source game');cur=C.makeMove(cur,m);}
+    return cur;
+  }
+  function render(){
+    if(!state)return;boardEl.innerHTML='';const files='abcdefgh';
+    for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
+      const r=flipped?7-vr:vr,c=flipped?7-vc:vc,sq=r*8+c,piece=state.board[sq];
+      const cell=document.createElement('button');cell.type='button';cell.className='native-puzzle-square '+((r+c)%2?'dark':'light');cell.setAttribute('aria-label',files[c]+(8-r)+(piece?' '+piece:''));
+      if(selected===sq)cell.classList.add('selected');if(legalTargets.some(m=>m.to===sq))cell.classList.add('target');if(lastMove&&(lastMove.from===sq||lastMove.to===sq))cell.classList.add('last');
+      if(hintLevel>0&&solution[solutionIndex]&&sq===C.nameToSq(solution[solutionIndex].slice(0,2)))cell.classList.add('hint-square');
+      if(piece){const span=document.createElement('span');span.className='puzzle-piece';span.innerHTML=(window.GM_PIECE_SVG&&window.GM_PIECE_SVG[piece])||glyph[piece]||'';cell.appendChild(span);}
+      if(vc===0){const coord=document.createElement('i');coord.className='puzzle-rank';coord.textContent=String(8-r);cell.appendChild(coord);}if(vr===7){const coord=document.createElement('i');coord.className='puzzle-file';coord.textContent=files[c];cell.appendChild(coord);}
+      cell.addEventListener('click',()=>tap(sq));boardEl.appendChild(cell);
+    }
+    turnLabel.textContent=solved?'Puzzle solved':(locked?'Opponent is thinking':(solver==='w'?'White':'Black')+' to play');
+    progressLabel.textContent='';
+  }
+  function tap(sq){if(locked||solved||!state)return;const piece=state.board[sq];const target=legalTargets.find(m=>m.to===sq);if(target){submitMove(target);return;}if(piece&&piece[0]===solver){selected=sq;legalTargets=C.generateLegalMoves(state).filter(m=>m.from===sq);render();return;}selected=-1;legalTargets=[];render();}
+  function submitMove(move){const uci=C.moveToUci(move);const expected=solution[solutionIndex];if(!expected){setFeedback('No move expected here. Load another puzzle.','bad');return;}if(uci!==expected){if(window.GM_SoundFX)window.GM_SoundFX.play('move');setFeedback('Not quite — look for a stronger move. Try again.','bad');selected=-1;legalTargets=[];render();return;}
+    const before=state;state=C.makeMove(state,move);lastMove=move;solutionIndex++;selected=-1;legalTargets=[];hintLevel=0;
+    if(window.GM_SoundFX){const san=C.moveToSan(before,move,C.generateLegalMoves(before));window.GM_SoundFX.play(window.GM_SoundFX.kindFor({san,move}));}
+    setFeedback('Correct move!','good');
+    if(solutionIndex>=solution.length){solved=true;locked=false;analyzeBtn.hidden=false;if(window.GM_SoundFX)window.GM_SoundFX.play('end');setFeedback('Solved! Great calculation. You can analyze the full line on the analysis board.','good');render();return;}
+    locked=true;render();window.setTimeout(()=>{if(!state||solved)return;const reply=C.uciToMove(state,solution[solutionIndex]);if(!reply){setFeedback('The puzzle line could not be continued. Try another puzzle.','bad');locked=false;return;}const beforeReply=state;state=C.makeMove(state,reply);lastMove=reply;solutionIndex++;
+      if(window.GM_SoundFX){const san=C.moveToSan(beforeReply,reply,C.generateLegalMoves(beforeReply));window.GM_SoundFX.play(window.GM_SoundFX.kindFor({san,move:reply}));}
+      if(solutionIndex>=solution.length){solved=true;analyzeBtn.hidden=false;if(window.GM_SoundFX)window.GM_SoundFX.play('end');setFeedback('Solved! Great calculation. You can analyze the full line on the analysis board.','good');}else{locked=false;setFeedback('Your turn — find the next move.');}render();},450);
+  }
+  function revealSolution(){if(!state||!solution.length)return;let guard=0;while(solutionIndex<solution.length&&guard++<20){const m=C.uciToMove(state,solution[solutionIndex]);if(!m)break;state=C.makeMove(state,m);lastMove=m;solutionIndex++;}solved=true;locked=false;analyzeBtn.hidden=false;selected=-1;legalTargets=[];hintLevel=0;setFeedback('Solution shown. You can now analyze the complete line on the analysis board.');render();}
+  async function loadPuzzle(){
+    const id=++requestNo;
+    const angle=theme.value;
+    state=null;puzzleStartState=null;solution=[];solutionIndex=0;selected=-1;legalTargets=[];hintLevel=0;locked=true;solved=false;lastMove=null;analyzeBtn.hidden=true;
+    boardEl.innerHTML='<div class="puzzle-loading">Loading puzzle…</div>';
+    setFeedback(angle?'Loading a puzzle from the selected Lichess theme…':'Loading a fresh mixed puzzle from Lichess…');
+    sideLabel.textContent='Loading puzzle';ratingLabel.textContent='—';turnLabel.textContent='Please wait';progressLabel.textContent='';
+    const urls=[];
+    if(angle) urls.push('https://lichess.org/api/puzzle/next?angle='+encodeURIComponent(angle));
+    else urls.push('https://lichess.org/api/puzzle/next');
+    urls.push('https://lichess.org/api/puzzle/daily');
+    let data=null,lastErr=null;
+    for(const url of urls){
+      try{
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),12000);
+        let res;
+        try{res=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});}
+        finally{clearTimeout(timeout);}
+        if(!res.ok)throw Error('HTTP '+res.status);
+        data=await res.json();
+        if(data&&data.puzzle&&data.puzzle.solution&&data.puzzle.solution.length)break;
+        data=null;
+      }catch(e){lastErr=e;}
+      if(id!==requestNo)return;
+    }
+    if(id!==requestNo)return;
+    try{if(!data)throw lastErr||Error('Puzzle service unavailable');const p=data.puzzle||data;const pos=buildInitialPosition(data);const line=(p.solution||[]).map(x=>String(x).toLowerCase());if(!line.length)throw Error('Puzzle solution missing');state=pos;puzzleStartState=JSON.parse(JSON.stringify(pos));solver=state.turn;flipped=solver==='b';solution=line;sideLabel.textContent=(p.themes||[]).slice(0,3).join(' · ')||'Lichess puzzle';ratingLabel.textContent='Rating '+(p.rating||'—');locked=false;setFeedback('Find the best move. Select a piece, then its destination.');render();
+    }catch(e){boardEl.innerHTML='<div class="puzzle-loading">Could not load a puzzle. Check your connection and tap New puzzle.</div>';setFeedback('Could not reach Lichess. Check your connection, then tap New puzzle to retry.','bad');sideLabel.textContent='Offline';turnLabel.textContent='Connection needed';}
+  }
+  open.addEventListener('click',()=>showPuzzles(!page.classList.contains('active')));back.addEventListener('click',()=>showPuzzles(false));
+  theme.addEventListener('change',loadPuzzle);document.getElementById('reloadPuzzleFrame').addEventListener('click',loadPuzzle);nextBtn.addEventListener('click',loadPuzzle);
+  hintBtn.addEventListener('click',()=>{if(!state||solved||!solution[solutionIndex])return;hintLevel=Math.min(2,hintLevel+1);const u=solution[solutionIndex];setFeedback(hintLevel===1?'Hint: the highlighted square contains the piece you should move.':'Hint: move '+u.slice(0,2)+' to '+u.slice(2,4)+'.');render();});
+  solutionBtn.addEventListener('click',revealSolution);
+  analyzeBtn.addEventListener('click',()=>{if(!puzzleStartState||!solution.length||!window.GM_AnalyzePuzzle)return;window.GM_AnalyzePuzzle(puzzleStartState,solution.slice());});
 })();
 </script>
 
