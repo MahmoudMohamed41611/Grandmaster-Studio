@@ -834,7 +834,7 @@
       <button type="button" class="btn-mini" id="btnReturnMain" style="display:none">Back to Main</button>
     </div>
 
-    <div class="engine-lines" id="engineLines" title="Single principal variation is used to maximize search speed and depth.">
+    <div class="engine-lines" id="engineLines" title="Top 3 Stockfish lines (MultiPV 3)">
       <div class="engine-line-row">
         <span class="line-score" id="pv1Score">+0.2</span>
         <span class="line-pv-text" id="pv1Moves">1. e4 e5 2. Nf3 Nc6 3. Bb5</span>
@@ -1901,6 +1901,7 @@
       this._infoHandler = null;
       this._bestMoveHandler = null;
       this._searchId = 0;
+      this._cur = null;
     }
 
     async bootRealStockfish() {
@@ -1961,6 +1962,7 @@
         this._attachRuntimeListeners();
         this.worker.postMessage("setoption name Hash value 32");
         this.worker.postMessage("setoption name MultiPV value 1");
+        this.worker.postMessage("setoption name UCI_ShowWDL value true");
         this.worker.postMessage("setoption name UCI_AnalyseMode value true");
         await this._waitReady();
         SF_CACHE.clear();
@@ -2005,26 +2007,36 @@
       });
     }
 
-    stopCurrent() {
-      this._searchId++;
-      if (this.ready && this.worker) {
+    // Only interrupts a *live* (navigation) search. Background searches
+    // (game review / move classification) are never cut short, so they can
+    // no longer return shallow, half-finished evaluations.
+    _requestStop() {
+      const cur = this._cur;
+      if (this.ready && this.worker && cur && !cur.background && !cur.stopped) {
+        cur.stopped = true;
         this.worker.postMessage("stop");
       }
     }
 
+    stopCurrent() {
+      this._searchId++;
+      this._requestStop();
+    }
+
     newGame() {
       if (!this.ready) return Promise.resolve();
+      this._requestStop();
       this.queue = this.queue.then(async () => {
-        this.worker.postMessage("stop");
         this.worker.postMessage("ucinewgame");
         await this._waitReady();
       });
       return this.queue;
     }
 
-    analyzeState(state, { depth = 18, multipv = 1, onProgress = null } = {}) {
+    analyzeState(state, { depth = 18, multipv = 1, onProgress = null, background = false } = {}) {
       const fen = stateToFen(state);
-      const cacheKey = `${fen}|d${depth}|mpv${multipv}`;
+      const mpv = Math.max(1, Math.min(3, multipv));
+      const cacheKey = `${fen}|d${depth}|mpv${mpv}`;
       if (SF_CACHE.has(cacheKey)) {
         const cached = SF_CACHE.get(cacheKey);
         if (onProgress) onProgress(cached);
@@ -2040,16 +2052,21 @@
         return sign * (cp ?? 0);
       };
 
-      const reqSearchId = ++this._searchId;
-      if (this.ready && this.worker) {
-        this.worker.postMessage("stop");
-      }
+      // Live requests supersede each other; background requests never do.
+      const reqSearchId = background ? this._searchId : ++this._searchId;
+      this._requestStop();
+
+      const legalCount = generateLegalMoves(state).length;
+      const expectedPvs = Math.max(1, Math.min(mpv, legalCount));
 
       this.queue = this.queue.then(async () => {
         if (!this.ready) return null;
-        if (reqSearchId !== this._searchId && !onProgress) return null;
+        // A superseded live request is dropped (never replaced by a weak fallback).
+        if (!background && reqSearchId !== this._searchId) return null;
 
         return new Promise((resolve) => {
+          const cur = { background, stopped: false };
+          this._cur = cur;
           const pvMap = new Map();
           let reachedDepth = 0;
           let lastProgressAt = 0;
@@ -2067,7 +2084,8 @@
                   pvUci: v.pvUci,
                   san: uciLineToSanText(state, v.pvUci, 6),
                   rawScore,
-                  whiteCp: v.whiteCp
+                  whiteCp: v.whiteCp,
+                  whiteWdl: v.whiteWdl || null
                 };
               })
               .filter(item => item.move);
@@ -2080,13 +2098,13 @@
               source: `${this.engineLabel} • Depth ${reachedDepth || depth}`,
               depth: reachedDepth || depth,
               whiteEval: sorted[0]?.whiteCp ?? 0,
+              whiteWdl: sorted[0]?.whiteWdl || null,
               bestMove: bestMoveObj,
               lines: sorted
             };
           };
 
-          // Depth-limited search is allowed to finish naturally. This is only
-          // an emergency watchdog for a stalled worker, not a normal time cap.
+          // Emergency watchdog for a stalled worker only.
           const safetyTimer = setTimeout(() => {
             if (this._bestMoveHandler) this.worker.postMessage("stop");
           }, 600000);
@@ -2097,19 +2115,28 @@
             const pvIdx = Number(line.match(/\bmultipv (\d+)/)?.[1] || 1);
             const cpMatch = line.match(/\bscore cp (-?\d+)/);
             const mateMatch = line.match(/\bscore mate (-?\d+)/);
+            const wdlMatch = line.match(/\bwdl (\d+) (\d+) (\d+)/);
             const pvMatch = line.match(/\bpv (.+)$/);
             if (!cpMatch && !mateMatch && !pvMatch) return;
 
             if (dMatch) reachedDepth = Math.max(reachedDepth, Number(dMatch[1]));
-            const prev = pvMap.get(pvIdx) || { whiteCp: 0, pvUci: [] };
+            const prev = pvMap.get(pvIdx) || { whiteCp: 0, pvUci: [], whiteWdl: null };
             const whiteCp = (cpMatch || mateMatch)
               ? toWhiteCp(cpMatch ? Number(cpMatch[1]) : null, mateMatch ? Number(mateMatch[1]) : null)
               : prev.whiteCp;
             const pvUci = pvMatch ? pvMatch[1].trim().split(/\s+/).filter(Boolean) : prev.pvUci;
-            pvMap.set(pvIdx, { whiteCp, pvUci });
+            let whiteWdl = prev.whiteWdl;
+            if (wdlMatch) {
+              const w = Number(wdlMatch[1]), d = Number(wdlMatch[2]), l = Number(wdlMatch[3]);
+              // Stockfish reports WDL from the side to move; convert to White's view.
+              whiteWdl = state.turn === "w" ? [w, d, l] : [l, d, w];
+            }
+            pvMap.set(pvIdx, { whiteCp, pvUci, whiteWdl });
 
+            // Report progress only once every requested line has been refreshed at
+            // this depth, so the 3 lines and the bar always belong together.
             const now = performance.now();
-            if (onProgress && reachedDepth >= 5 && pvIdx === 1 && pvMap.size >= 1 &&
+            if (onProgress && reachedDepth >= 5 && pvIdx === expectedPvs && pvMap.size >= expectedPvs &&
                 (now - lastProgressAt >= 650 || reachedDepth > lastProgressDepth)) {
               lastProgressAt = now;
               lastProgressDepth = reachedDepth;
@@ -2120,14 +2147,17 @@
           this._bestMoveHandler = (bestMoveUci) => {
             clearTimeout(safetyTimer);
             const finalRes = buildResultSnapshot(bestMoveUci);
-            if (finalRes.lines.length > 0 && reachedDepth >= Math.min(8, depth)) {
+            finalRes.interrupted = cur.stopped;
+            // Only a search that really reached the requested depth is cached.
+            if (!cur.stopped && finalRes.lines.length > 0 && reachedDepth >= depth) {
               if (SF_CACHE.size > 5000) SF_CACHE.clear();
               SF_CACHE.set(cacheKey, finalRes);
             }
+            this._cur = null;
             resolve(finalRes);
           };
 
-          this.worker.postMessage(`setoption name MultiPV value ${Math.max(1, Math.min(3, multipv))}`);
+          this.worker.postMessage(`setoption name MultiPV value ${mpv}`);
           this.worker.postMessage(`position fen ${fen}`);
           this.worker.postMessage(`go depth ${depth}`);
         });
@@ -2210,7 +2240,7 @@
     return sel ? parseInt(sel.value, 10) || 10 : 10;
   }
 
-  async function evaluateHybridPosition(state, { useCloud = false, depth = null, multipv = 1, onProgress = null } = {}) {
+  async function evaluateHybridPosition(state, { useCloud = false, depth = null, multipv = 1, onProgress = null, background = false } = {}) {
     const targetDepth = depth || getSelectedTargetDepth();
     const legal = generateLegalMoves(state);
     if (legal.length === 0) {
@@ -2225,9 +2255,13 @@
       const sfRes = await sfEngine.analyzeState(state, {
         depth: targetDepth,
         multipv,
-        onProgress
+        onProgress,
+        background
       });
-      if (sfRes && sfRes.lines.length > 0) return sfRes;
+      // Superseded live request: report it as stale instead of silently
+      // substituting the weak depth-3 JS fallback engine.
+      if (sfRes === null) return { source: "Superseded", depth: 0, whiteEval: 0, whiteWdl: null, bestMove: null, lines: [], stale: true };
+      if (sfRes.lines.length > 0) return sfRes;
     }
 
     // Cloud is deliberately opt-in and never mixed into a local-engine review.
@@ -2327,6 +2361,7 @@
   let selectedSq = -1;
   let legalTargets = [];
   let navToken = 0;
+  let reviewRunning = false;
 
   const boardGrid = document.getElementById("boardGrid");
   const arrowLayer = document.getElementById("arrowLayer");
@@ -2350,15 +2385,36 @@
     return (pawns > 0 ? "+" : "") + pawns.toFixed(1);
   }
 
-  function updateEvalBar(whiteCp) {
+  // Bar position = Stockfish's own expected score for White, (W + D/2) / 1000,
+  // taken from its WDL output. Falls back to a cp->win% curve only when WDL is
+  // unavailable (offline fallback / cloud source).
+  function evalToBarPercent(whiteCp, whiteWdl) {
+    if (Math.abs(whiteCp) >= 18000) return whiteCp > 0 ? 100 : 0;
+    if (Array.isArray(whiteWdl) && whiteWdl.length === 3) {
+      const tot = whiteWdl[0] + whiteWdl[1] + whiteWdl[2];
+      if (tot > 0) return 100 * (whiteWdl[0] + whiteWdl[1] / 2) / tot;
+    }
+    return cpToWinPercent(whiteCp);
+  }
+
+  function updateEvalBar(whiteCp, whiteWdl = null) {
     const safeCp = Number.isFinite(whiteCp) ? whiteCp : 0;
-    const winPct = Math.max(2, Math.min(98, cpToWinPercent(safeCp)));
+    const isMate = Math.abs(safeCp) >= 18000;
+    const raw = evalToBarPercent(safeCp, whiteWdl);
+    const winPct = isMate ? raw : Math.max(1.5, Math.min(98.5, raw));
     const bar = document.getElementById("evalBar");
     const fill = document.getElementById("evalFill");
     bar.classList.toggle("flipped", flipped);
     fill.style.height = winPct + "%";
-    fill.setAttribute("aria-label", `White winning chances estimate ${winPct.toFixed(1)} percent`);
     const txt = formatEval(safeCp);
+    if (Array.isArray(whiteWdl) && whiteWdl.length === 3) {
+      const tot = (whiteWdl[0] + whiteWdl[1] + whiteWdl[2]) || 1;
+      const pc = (v) => Math.round(v * 100 / tot);
+      bar.title = `Stockfish ${txt} • White ${pc(whiteWdl[0])}% / Draw ${pc(whiteWdl[1])}% / Black ${pc(whiteWdl[2])}%`;
+    } else {
+      bar.title = `Evaluation ${txt} (White perspective)`;
+    }
+    fill.setAttribute("aria-label", `White expected score ${winPct.toFixed(1)} percent`);
     const topEl = document.getElementById("evalTop");
     const botEl = document.getElementById("evalBottom");
     if (!flipped) {
@@ -2604,16 +2660,18 @@
       const beforeAnalysis = await evaluateHybridPosition(stBefore, {
         useCloud: false,
         depth: targetDepth,
-        multipv: 1
+        multipv: 2,
+        background: true
       });
 
       const afterAnalysis = await evaluateHybridPosition(stAfter, {
         useCloud: false,
         depth: targetDepth,
-        multipv: 1,
+        multipv: 3,
+        background: true,
         onProgress: (prog) => {
           if (currentPly === newPly && prog.lines.length > 0) {
-            updateEvalBar(prog.whiteEval);
+            updateEvalBar(prog.whiteEval, prog.whiteWdl);
             document.getElementById("evalSourceBadge").textContent = prog.source;
             document.getElementById("engineStatus").textContent = prog.source;
             renderMultiPvLines(prog.lines);
@@ -2633,6 +2691,9 @@
         : afterAnalysis.whiteEval;
 
       moveRecord.evalWhite = afterAnalysis.whiteEval;
+      moveRecord.evalWdl = afterAnalysis.whiteWdl;
+      moveRecord.evalDepth = afterAnalysis.depth;
+      moveRecord.linesDepth = afterAnalysis.depth;
       moveRecord.bestMove = bestMove;
       moveRecord.lines = afterAnalysis.lines;
       moveRecord.source = afterAnalysis.source;
@@ -2881,7 +2942,7 @@
 
     const rec = currentPly > 0 ? movesHistory[currentPly - 1] : null;
     const whiteCp = rec ? rec.evalWhite : 22;
-    updateEvalBar(whiteCp);
+    updateEvalBar(whiteCp, rec ? rec.evalWdl : null);
     if (rec?.source) sourceBadge.textContent = rec.source;
 
     const verdictEl = document.getElementById("moveVerdict");
@@ -2901,33 +2962,48 @@
     renderMoveList();
     renderEvalGraph();
 
-    if (rec?.lines?.length >= 2) {
+    const stNow = states[currentPly];
+    const targetDepth = getSelectedTargetDepth();
+    const neededLines = Math.min(3, generateLegalMoves(stNow).length);
+    const haveFullLines = rec && neededLines > 0 && rec.lines && rec.lines.length >= neededLines &&
+      (rec.linesDepth || 0) >= targetDepth;
+
+    if (haveFullLines) {
       renderMultiPvLines(rec.lines);
       sourceBadge.textContent = rec.source || sourceBadge.textContent;
+    } else if (reviewRunning || (rec && rec.source === "Analyzing...")) {
+      // A background search owns the engine right now; don't fight it.
+      if (rec && rec.lines && rec.lines.length) renderMultiPvLines(rec.lines);
     } else {
-      const st = states[currentPly];
-      const targetDepth = getSelectedTargetDepth();
-      evaluateHybridPosition(st, {
+      evaluateHybridPosition(stNow, {
         useCloud: false,
         depth: targetDepth,
-        multipv: 1,
+        multipv: 3,
         onProgress: (prog) => {
           if (myNavToken !== navToken) return;
           sourceBadge.textContent = prog.source;
           document.getElementById("engineStatus").textContent = prog.source;
-          if (!rec) updateEvalBar(prog.whiteEval);
+          if (!rec || prog.depth >= (rec.evalDepth || 0)) updateEvalBar(prog.whiteEval, prog.whiteWdl);
           renderMultiPvLines(prog.lines);
         }
       }).then((res) => {
         if (myNavToken !== navToken) return;
+        if (res.stale || res.interrupted) return;
+        const useLive = !rec || res.depth >= (rec.evalDepth || 0);
         if (rec) {
           rec.lines = res.lines;
+          rec.linesDepth = res.depth;
+          if (useLive) {
+            rec.evalWhite = res.whiteEval;
+            rec.evalWdl = res.whiteWdl;
+            rec.evalDepth = res.depth;
+          }
           if (!rec.source || rec.source === "Analyzing..." || rec.source === "ECO Theory Book") {
             rec.source = res.source;
           }
-        } else {
-          updateEvalBar(res.whiteEval);
         }
+        if (useLive) updateEvalBar(res.whiteEval, res.whiteWdl);
+        if (rec && useLive) renderEvalGraph();
         sourceBadge.textContent = res.source;
         document.getElementById("engineStatus").textContent = res.source;
         renderMultiPvLines(res.lines);
@@ -3007,6 +3083,18 @@
   }
 
   async function runFullGameReview() {
+    if (reviewRunning) return;
+    reviewRunning = true;
+    try {
+      await runFullGameReviewInner();
+    } finally {
+      reviewRunning = false;
+      const b = document.getElementById("btnAnalyze");
+      if (b) b.disabled = false;
+    }
+  }
+
+  async function runFullGameReviewInner() {
     if (movesHistory.length === 0) {
       showToast("Make moves or load a PGN first!");
       return;
@@ -3040,7 +3128,8 @@
       let prevAnalysis = await evaluateHybridPosition(states[firstNonBook], {
         useCloud: false,
         depth: reviewDepth,
-        multipv: 1
+        multipv: 2,
+        background: true
       });
 
       for (let i = firstNonBook; i < total; i++) {
@@ -3052,11 +3141,15 @@
         let afterAnalysis = await evaluateHybridPosition(stAfter, {
           useCloud: false,
           depth: reviewDepth,
-          multipv: 1
+          multipv: 2,
+          background: true
         });
 
         if (bookFlags[i]) {
           movesHistory[i].evalWhite = afterAnalysis.whiteEval;
+          movesHistory[i].evalWdl = afterAnalysis.whiteWdl;
+          movesHistory[i].evalDepth = afterAnalysis.depth;
+          movesHistory[i].linesDepth = afterAnalysis.depth;
           movesHistory[i].classInfo = { label: "Book", badge: "📖", cls: "c-book", acc: 100 };
           movesHistory[i].bestMove = move;
           movesHistory[i].lines = afterAnalysis.lines;
@@ -3090,13 +3183,16 @@
         });
 
         movesHistory[i].evalWhite = afterAnalysis.whiteEval;
+        movesHistory[i].evalWdl = afterAnalysis.whiteWdl;
+        movesHistory[i].evalDepth = afterAnalysis.depth;
+        movesHistory[i].linesDepth = afterAnalysis.depth;
         movesHistory[i].classInfo = classInfo;
         movesHistory[i].bestMove = bestMove;
         movesHistory[i].lines = afterAnalysis.lines;
         movesHistory[i].source = afterAnalysis.source;
 
         prevAnalysis = afterAnalysis;
-        updateEvalBar(afterAnalysis.whiteEval);
+        updateEvalBar(afterAnalysis.whiteEval, afterAnalysis.whiteWdl);
         renderEvalGraph();
       }
     }
@@ -3110,6 +3206,7 @@
     status.textContent = sfEngine.ready ? `${sfEngine.engineLabel} • Target depth ${reviewDepth}` : `Stockfish unavailable • ${sfEngine.bootError || "Local fallback active"}`;
     btn.disabled = false;
     updateSummaryAndAccuracy();
+    reviewRunning = false;
     goToPly(movesHistory.length);
     showToast(`Game Review complete in ${elapsedSec}s!`);
   }
