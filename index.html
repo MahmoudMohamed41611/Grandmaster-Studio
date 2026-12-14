@@ -1918,12 +1918,18 @@
 
       try {
         const workerBootstrap = `
-          self.Module = self.Module || {};
-          self.Module.locateFile = function(path) {
-            if (/^https?:\/\//.test(path)) return path;
-            return ${JSON.stringify(cand.baseDir)} + path;
-          };
-          importScripts(${JSON.stringify(cand.scriptUrl)});
+          try {
+            self.Module = self.Module || {};
+            self.Module.locateFile = function(path) {
+              if (/^https?:\/\//.test(path)) return path;
+              return ${JSON.stringify(cand.baseDir)} + path;
+            };
+            importScripts(${JSON.stringify(cand.scriptUrl)});
+          } catch (err) {
+            const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
+            self.postMessage("__SF_BOOT_ERROR__" + detail);
+            throw err;
+          }
         `;
         const blob = new Blob([workerBootstrap], { type: "application/javascript" });
         const blobUrl = URL.createObjectURL(blob);
@@ -1946,13 +1952,21 @@
             finish(false, "Engine startup timed out while loading the JS/WASM files.");
           }, 60000);
           worker.onerror = (event) => {
-            const detail = event && event.message ? event.message : "Worker script/WASM loading error.";
-            finish(false, detail);
+            const parts = [];
+            if (event && event.message) parts.push(event.message);
+            if (event && event.filename) parts.push("file=" + event.filename);
+            if (event && event.lineno) parts.push("line=" + event.lineno);
+            if (event && event.colno) parts.push("column=" + event.colno);
+            finish(false, parts.length ? parts.join(" | ") : "Worker script/WASM loading error (no browser detail supplied).");
           };
           worker.onmessageerror = () => finish(false, "Could not read a message from the Stockfish worker.");
           worker.onmessage = (e) => {
             const line = typeof e.data === "string" ? e.data : (e.data && e.data.data ? e.data.data : "");
             if (!line) return;
+            if (line.startsWith("__SF_BOOT_ERROR__")) {
+              finish(false, "Stockfish bootstrap failed: " + line.slice("__SF_BOOT_ERROR__".length));
+              return;
+            }
             if (line === "uciok") {
               gotUciOk = true;
               worker.postMessage("isready");
@@ -3253,6 +3267,7 @@
       goToPly(currentPly);
     } else {
       badge.textContent = `Stockfish unavailable • ${sfEngine.bootError || "Local fallback active"}`;
+      badge.title = "Diagnostic detail: " + (sfEngine.bootError || "No error detail received");
       badge.classList.add("offline");
       goToPly(currentPly);
     }
