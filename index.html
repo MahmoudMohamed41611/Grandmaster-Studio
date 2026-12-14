@@ -752,6 +752,47 @@
     @media(max-width:560px){.live-board-frame{height:560px;min-height:400px}}
     .events-nav-active{background:var(--accent)!important;color:#111!important;border-color:var(--accent)!important}
     @media(max-width:560px){.events-page{padding-left:10px;padding-right:10px}.events-hero{padding:14px}.events-toolbar{align-items:flex-start}}
+
+    /* ===== Play vs Bot ===== */
+    .avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: block; border: 1px solid var(--border); }
+    .avatar-lg { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; border: 1px solid var(--border); }
+    .elo-tag { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-left: 4px; }
+    .clock { display: none; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 16px; padding: 2px 10px; border-radius: 5px; background: var(--bg-card); color: var(--text-main); min-width: 64px; text-align: center; }
+    .clock.active { background: #f2f2f2; color: #161512; }
+    .clock.low { color: #ff6b6b; }
+    .clock.active.low { color: #c62828; }
+    body.playing .clock { display: inline-block; }
+    body.playing .acc-pill { display: none; }
+    body.playing .eval-bar,
+    body.playing #engineLines,
+    body.playing #moveVerdict,
+    body.playing .line-status-bar,
+    body.playing .eval-chart-box,
+    body.playing .summary-grid,
+    body.playing .database-panel { display: none !important; }
+    body.playing .nav-controls { opacity: 0.35; pointer-events: none; }
+    .player-bar.thinking .player-info::after { content: "thinking…"; color: var(--text-muted); font-weight: 600; font-size: 12px; }
+    .game-controls { display: none; gap: 8px; }
+    .game-controls button { flex: 1; padding: 10px 4px; font-size: 14px; }
+    body.playing .game-controls { display: flex; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 400px; max-height: 92vh; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .modal-card h3 { margin: 0; font-size: 18px; }
+    .modal-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+    .bot-card { display: flex; gap: 12px; align-items: center; padding: 10px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg-card); cursor: pointer; }
+    .bot-card.selected { border-color: var(--accent); }
+    .bot-card .bot-name { font-weight: 800; font-size: 16px; }
+    .bot-card .bot-sub { color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
+    .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg button { flex: 1; min-width: 60px; padding: 9px 6px; font-size: 13px; }
+    .seg button.active { background: var(--accent); color: #10150a; border-color: var(--accent); font-weight: 800; }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .modal-actions button { flex: 1; padding: 11px 8px; font-size: 14px; }
+    .modal-actions .primary-btn { background: var(--accent); color: #10150a; border-color: var(--accent); font-weight: 800; }
+    .result-head { display: flex; align-items: center; gap: 12px; }
+    .result-title { font-size: 22px; font-weight: 800; }
+    .result-sub { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -769,8 +810,10 @@
       <option value="16">Depth 16 (Very Deep)</option>
     </select>
     <button type="button" id="btnEventsPage" aria-pressed="false">♟ Events &amp; WCC</button>
+    <button type="button" id="btnPlayBot">🤖 Play</button>
     <button type="button" id="btnReset">New Board</button>
     <button type="button" id="btnFlip">Flip</button>
+    <button type="button" id="btnSound" title="Sound on/off" aria-label="Sound on/off">🔊</button>
     <select id="presetSelect" aria-label="Load famous game">
       <option value="">Famous Games...</option>
       <option value="opera">Opera Game (Morphy 1858)</option>
@@ -787,6 +830,7 @@
         <span id="topIcon">⬛</span>
         <span id="topName">Black</span>
       </div>
+      <span class="clock" id="topClock">--:--</span>
       <span class="acc-pill" id="topAcc">Accuracy: —</span>
     </div>
 
@@ -810,6 +854,7 @@
         <span id="bottomIcon">⬜</span>
         <span id="bottomName">White</span>
       </div>
+      <span class="clock" id="bottomClock">--:--</span>
       <span class="acc-pill" id="bottomAcc">Accuracy: —</span>
     </div>
 
@@ -819,6 +864,10 @@
       <button type="button" id="btnNext" title="Next">▶</button>
       <button type="button" id="btnLast" title="End">⏭</button>
       <button type="button" id="btnAnalyze" class="primary" title="Full Game Review">Review</button>
+    </div>
+    <div class="game-controls" id="gameControls">
+      <button type="button" id="btnResign">🏳️ Resign</button>
+      <button type="button" id="btnOfferDraw">🤝 Offer Draw</button>
     </div>
   </section>
 
@@ -1085,6 +1134,9 @@
 </section>
 
 <div class="toast" id="toastBox"></div>
+
+<div class="modal-backdrop" id="gameSetupModal"><div class="modal-card" id="gameSetupCard"></div></div>
+<div class="modal-backdrop" id="gameResultModal"><div class="modal-card" id="gameResultCard"></div></div>
 
 <!-- =========================================================
      CORE CHESS RULES, FEN / SAN / UCI CONVERTERS & FALLBACK
@@ -2362,6 +2414,601 @@
   let legalTargets = [];
   let navToken = 0;
   let reviewRunning = false;
+  let silentNav = false;
+
+  /* =========================================================
+     SOUND EFFECTS (Web Audio, synthesized - no audio files needed)
+     ========================================================= */
+  const SoundFX = (() => {
+    let ctx = null, master = null, noiseBuf = null;
+    let enabled = true;
+    try { enabled = localStorage.getItem("gmSound") !== "off"; } catch (_) {}
+
+    function ensure() {
+      if (!enabled) return null;
+      try {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+          master = ctx.createGain();
+          master.gain.value = 0.6;
+          master.connect(ctx.destination);
+          const len = Math.floor(ctx.sampleRate * 0.2);
+          noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (ctx.state === "suspended") ctx.resume();
+        return ctx;
+      } catch (_) { return null; }
+    }
+
+    function envelope(t, vol, dur) {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      return g;
+    }
+
+    // Wooden "tock": a filtered noise click plus a short low thump.
+    function tock(t, o = {}) {
+      const { freq = 1500, q = 1.1, vol = 0.8, thump = 160, dur = 0.08 } = o;
+      const n = ctx.createBufferSource();
+      n.buffer = noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = q;
+      const gn = envelope(t, vol, dur);
+      n.connect(bp); bp.connect(gn); gn.connect(master);
+      n.start(t); n.stop(t + dur + 0.02);
+
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(thump * 1.6, t);
+      osc.frequency.exponentialRampToValueAtTime(thump, t + dur);
+      const go = envelope(t, vol * 0.55, dur * 1.3);
+      osc.connect(go); go.connect(master);
+      osc.start(t); osc.stop(t + dur * 1.3 + 0.02);
+    }
+
+    function tone(t, f, dur, vol) {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = f;
+      const g = envelope(t, vol, dur);
+      osc.connect(g); g.connect(master);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    }
+
+    function play(kind) {
+      const c = ensure();
+      if (!c) return;
+      const t = c.currentTime + 0.005;
+      try {
+        switch (kind) {
+          case "capture":
+            tock(t, { freq: 1100, q: 0.9, vol: 1.0, thump: 120, dur: 0.12 });
+            tock(t + 0.045, { freq: 1900, q: 1.2, vol: 0.55, thump: 200, dur: 0.07 });
+            break;
+          case "castle":
+            tock(t, { freq: 1400, vol: 0.8, thump: 150 });
+            tock(t + 0.13, { freq: 1700, vol: 0.8, thump: 175 });
+            break;
+          case "check":
+            tock(t, { freq: 1500, vol: 0.8, thump: 160 });
+            tone(t + 0.03, 880, 0.2, 0.16);
+            break;
+          case "promote":
+            tock(t, { freq: 1500, vol: 0.8, thump: 160 });
+            tone(t + 0.07, 660, 0.14, 0.18);
+            tone(t + 0.15, 990, 0.24, 0.18);
+            break;
+          case "end":
+            tock(t, { freq: 1200, vol: 1.0, thump: 130, dur: 0.12 });
+            tone(t + 0.10, 523, 0.22, 0.18);
+            tone(t + 0.28, 392, 0.22, 0.18);
+            tone(t + 0.46, 262, 0.40, 0.20);
+            break;
+          default:
+            tock(t, { freq: 1500, vol: 0.8, thump: 160 });
+        }
+      } catch (_) {}
+    }
+
+    function kindFor(rec) {
+      const san = (rec && rec.san) || "";
+      const m = (rec && rec.move) || {};
+      if (san.includes("#")) return "end";
+      if (san.includes("+")) return "check";
+      if (m.castle || san.startsWith("O-O")) return "castle";
+      if (m.promo || san.includes("=")) return "promote";
+      if (m.capture || san.includes("x")) return "capture";
+      return "move";
+    }
+
+    return {
+      play, kindFor,
+      unlock: ensure,
+      isEnabled: () => enabled,
+      setEnabled(v) {
+        enabled = !!v;
+        try { localStorage.setItem("gmSound", enabled ? "on" : "off"); } catch (_) {}
+      }
+    };
+  })();
+  ["pointerdown", "keydown"].forEach(ev =>
+    document.addEventListener(ev, () => SoundFX.unlock(), { passive: true }));
+
+  /* =========================================================
+     PLAY VS BOT (Ahmed ~1100)
+     ========================================================= */
+  // Temporary placeholder avatar (inline SVG). Replace `avatar` with any image URL later.
+  const AHMED_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
+    "<rect width='100' height='100' fill='#3b6e8f'/>" +
+    "<circle cx='50' cy='54' r='28' fill='#e8b88a'/>" +
+    "<path d='M21 48 Q23 17 50 17 Q77 17 79 48 Q66 33 50 33 Q34 33 21 48Z' fill='#2b1d14'/>" +
+    "<circle cx='40' cy='53' r='3.4' fill='#222'/><circle cx='60' cy='53' r='3.4' fill='#222'/>" +
+    "<path d='M39 67 Q50 77 61 67' stroke='#7a3b2a' stroke-width='3' fill='none' stroke-linecap='round'/>" +
+    "<path d='M39 62 Q50 57 61 62' stroke='#2b1d14' stroke-width='4' fill='none' stroke-linecap='round'/>" +
+    "</svg>");
+
+  // Each bot is just a config. depth = search depth, multipv = candidate moves,
+  // temperature = how much worse-than-best moves are tolerated (cp),
+  // blunderChance = chance of deliberately picking a clearly weaker move.
+  const BOTS = [
+    {
+      id: "ahmed", name: "Ahmed", elo: 1100, avatar: AHMED_AVATAR,
+      tagline: "Friendly club player. Sometimes misses tactics.",
+      depth: 3, multipv: 6, temperature: 140, blunderChance: 0.16, blunderMaxLoss: 450,
+      minThink: 500, maxThink: 1600
+    }
+  ];
+
+  const TIME_CONTROLS = [
+    { key: "none", label: "No clock", ms: 0, inc: 0 },
+    { key: "3+0", label: "3 min", ms: 180000, inc: 0 },
+    { key: "5+0", label: "5 min", ms: 300000, inc: 0 },
+    { key: "10+0", label: "10 min", ms: 600000, inc: 0 },
+    { key: "15+10", label: "15 | 10", ms: 900000, inc: 10 }
+  ];
+
+  class BotEngine {
+    constructor() {
+      this.worker = null; this.ready = false; this._boot = null;
+      this._onInfo = null; this._onBest = null; this._q = Promise.resolve();
+    }
+    boot() {
+      if (this.ready) return Promise.resolve(true);
+      if (this._boot) return this._boot;
+      this._boot = new Promise((resolve) => {
+        let worker = null, done = false;
+        const tm = setTimeout(() => finish(false), 20000);
+        const finish = (ok) => {
+          if (done) return;
+          done = true; clearTimeout(tm);
+          if (ok) {
+            this.worker = worker; this.ready = true;
+            worker.onmessage = (e) => this._msg(e);
+          } else if (worker) { try { worker.terminate(); } catch (_) {} }
+          resolve(ok);
+        };
+        try { worker = new Worker("./stockfish-19-lite-single.js"); } catch (_) { finish(false); return; }
+        worker.onerror = () => finish(false);
+        worker.onmessage = (e) => {
+          const line = typeof e.data === "string" ? e.data : (e.data && e.data.data ? e.data.data : "");
+          if (line === "uciok") {
+            worker.postMessage("setoption name Hash value 16");
+            worker.postMessage("setoption name Skill Level value 20");
+            worker.postMessage("isready");
+          } else if (line === "readyok") finish(true);
+        };
+        worker.postMessage("uci");
+      });
+      this._boot.then((ok) => { if (!ok) this._boot = null; });
+      return this._boot;
+    }
+    _msg(e) {
+      const line = typeof e.data === "string" ? e.data : (e.data && e.data.data ? e.data.data : "");
+      if (line.startsWith("info ")) { if (this._onInfo) this._onInfo(line); }
+      else if (line.startsWith("bestmove ")) {
+        const cb = this._onBest;
+        this._onBest = null; this._onInfo = null;
+        if (cb) cb(line.split(/\s+/)[1]);
+      }
+    }
+    stop() { if (this.ready && this._onBest) this.worker.postMessage("stop"); }
+    // Searches are queued so a cancelled search can never leak into the next one.
+    search(fen, { depth = 3, multipv = 4 } = {}) {
+      this._q = this._q.then(() => new Promise((resolve) => {
+        if (!this.ready) { resolve(null); return; }
+        const pv = new Map();
+        this._onInfo = (line) => {
+          if (/\b(lowerbound|upperbound)\b/.test(line)) return;
+          const idx = Number(line.match(/\bmultipv (\d+)/)?.[1] || 1);
+          const cp = line.match(/\bscore cp (-?\d+)/);
+          const mate = line.match(/\bscore mate (-?\d+)/);
+          const pm = line.match(/ pv (\S+)/);
+          if ((!cp && !mate) || !pm) return;
+          let score;
+          if (mate) {
+            const m = Number(mate[1]);
+            score = (m >= 0 ? 1 : -1) * (20000 - Math.min(99, Math.abs(m)) * 100);
+          } else score = Number(cp[1]);
+          pv.set(idx, { uci: pm[1], score });
+        };
+        this._onBest = (best) => {
+          const lines = Array.from(pv.entries()).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+          resolve({ lines, best });
+        };
+        this.worker.postMessage(`setoption name MultiPV value ${multipv}`);
+        this.worker.postMessage(`position fen ${fen}`);
+        this.worker.postMessage(`go depth ${depth}`);
+      }));
+      return this._q;
+    }
+  }
+
+  // Picks a human-like move from the engine's candidate list (scores are from
+  // the side-to-move's point of view).
+  function pickBotMove(res, cfg) {
+    const lines = res.lines;
+    if (!lines.length) return res.best;
+    const best = lines[0];
+    if (lines.length === 1) return best.uci;
+    if (best.score >= 18000 && Math.random() < 0.7) return best.uci;
+    if (Math.random() < cfg.blunderChance) {
+      const pool = lines.slice(1).filter(l => best.score - l.score <= cfg.blunderMaxLoss && l.score > -18000);
+      if (pool.length) return pool[Math.floor(Math.random() * pool.length)].uci;
+    }
+    const weights = lines.map(l => {
+      if (l.score <= -18000 && best.score > -18000) return 0;
+      return Math.exp(-Math.max(0, best.score - l.score) / cfg.temperature);
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    if (total <= 0) return best.uci;
+    let r = Math.random() * total;
+    for (let i = 0; i < lines.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return lines[i].uci;
+    }
+    return best.uci;
+  }
+
+  function hasMatingMaterial(board, color) {
+    let minors = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = board[i];
+      if (!p || p[0] !== color) continue;
+      if (p[1] === "P" || p[1] === "R" || p[1] === "Q") return true;
+      if (p[1] === "N" || p[1] === "B") minors++;
+    }
+    return minors >= 2;
+  }
+
+  const Game = {
+    active: false, over: false, showNames: false,
+    bot: BOTS[0], userColor: "w",
+    timed: false, inc: 0, time: { w: 0, b: 0 },
+    lastTick: 0, tickTimer: null, thinking: false, offering: false, token: 0,
+    engine: new BotEngine(),
+    setup: { bot: "ahmed", color: "w", time: "10+0" },
+
+    userCanMove() {
+      return this.active && !this.over && !this.thinking && !this.offering &&
+        currentPly === states.length - 1 && states[currentPly].turn === this.userColor;
+    },
+
+    async start() {
+      if (reviewRunning) { showToast("Wait for the game review to finish first."); return; }
+      this.abort();
+      const bot = BOTS.find(b => b.id === this.setup.bot) || BOTS[0];
+      closeModal("gameSetupModal");
+      showToast(`Loading ${bot.name}…`);
+      const ok = await this.engine.boot();
+      if (!ok) { showToast("Couldn't load Stockfish for the bot. Check the engine files."); return; }
+
+      sfEngine.stopCurrent();
+      const tc = TIME_CONTROLS.find(t => t.key === this.setup.time) || TIME_CONTROLS[0];
+      this.bot = bot;
+      this.userColor = this.setup.color === "random" ? (Math.random() < 0.5 ? "w" : "b") : this.setup.color;
+      this.timed = tc.ms > 0;
+      this.inc = tc.inc;
+      this.time = { w: tc.ms, b: tc.ms };
+      this.token++;
+      this.thinking = false; this.offering = false; this.over = false;
+      this.active = true; this.showNames = true;
+
+      mainStates = [createInitialState()]; mainMoves = [];
+      states = [createInitialState()]; movesHistory = [];
+      isSideline = false; branchStartPly = 0; currentPly = 0;
+      selectedSq = -1; legalTargets = [];
+      document.getElementById("pgnInput").value = "";
+      document.getElementById("presetSelect").value = "";
+      flipped = this.userColor === "b";
+      document.body.classList.add("playing");
+      drawArrow(-1, -1);
+      updateSummaryAndAccuracy();
+      goToPly(0);
+      this.lastTick = performance.now();
+      clearInterval(this.tickTimer);
+      this.tickTimer = setInterval(() => this.tick(), 100);
+      this.renderClocks();
+      showToast(`You are ${this.userColor === "w" ? "White" : "Black"} vs ${bot.name} (${bot.elo})`);
+      if (states[0].turn !== this.userColor) this.botMove();
+    },
+
+    // Stops everything without a result screen (used by New Board / new game / PGN load).
+    abort() {
+      const wasActive = this.active;
+      this.token++;
+      this.active = false; this.over = true;
+      this.thinking = false; this.offering = false;
+      clearInterval(this.tickTimer);
+      this.engine.stop();
+      document.body.classList.remove("playing");
+      this.setThinkingUI(false);
+      closeModal("gameResultModal");
+      if (wasActive) renderBoard();
+    },
+
+    clearNames() { this.showNames = false; },
+
+    tick() {
+      if (!this.active || this.over) return;
+      const now = performance.now();
+      const dt = now - this.lastTick;
+      this.lastTick = now;
+      const n = states.length - 1;
+      if (this.timed && n >= 2) {
+        const turn = states[n].turn;
+        this.time[turn] -= dt;
+        if (this.time[turn] <= 0) {
+          this.time[turn] = 0;
+          this.renderClocks();
+          this.timeout(turn);
+          return;
+        }
+      }
+      this.renderClocks();
+    },
+
+    fmt(ms) {
+      ms = Math.max(0, ms);
+      if (ms < 10000) return "0:" + (ms / 1000).toFixed(1).padStart(4, "0");
+      const s = Math.floor(ms / 1000);
+      return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    },
+
+    renderClocks() {
+      const topColor = flipped ? "w" : "b";
+      const botColor = flipped ? "b" : "w";
+      const n = states.length - 1;
+      const turn = states[n] ? states[n].turn : "w";
+      [["topClock", topColor], ["bottomClock", botColor]].forEach(([id, color]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.display = this.timed ? "" : "none";
+        el.textContent = this.timed ? this.fmt(this.time[color]) : "";
+        el.classList.toggle("active", this.active && !this.over && turn === color);
+        el.classList.toggle("low", this.timed && this.time[color] < 10000);
+      });
+    },
+
+    setThinkingUI(on) {
+      ["topName", "bottomName"].forEach(id => {
+        const bar = document.getElementById(id).closest(".player-bar");
+        if (bar) bar.classList.remove("thinking");
+      });
+      if (!on) return;
+      const botColor = this.userColor === "w" ? "b" : "w";
+      const id = (flipped ? "w" : "b") === botColor ? "topName" : "bottomName";
+      const bar = document.getElementById(id).closest(".player-bar");
+      if (bar) bar.classList.add("thinking");
+    },
+
+    applyPlayerBars() {
+      if (!this.showNames) return;
+      const botColor = this.userColor === "w" ? "b" : "w";
+      const set = (prefix, color) => {
+        const icon = document.getElementById(prefix + "Icon");
+        const name = document.getElementById(prefix + "Name");
+        if (color === botColor) {
+          icon.innerHTML = `<img class="avatar" alt="${this.bot.name}" src="${this.bot.avatar}">`;
+          name.innerHTML = `${this.bot.name}<span class="elo-tag">(${this.bot.elo})</span>`;
+        } else {
+          icon.textContent = color === "w" ? "⬜" : "⬛";
+          name.textContent = "You";
+        }
+      };
+      set("top", flipped ? "w" : "b");
+      set("bottom", flipped ? "b" : "w");
+      this.renderClocks();
+      this.setThinkingUI(this.thinking);
+    },
+
+    afterMove() {
+      if (!this.active || this.over) return;
+      const lastRec = movesHistory[movesHistory.length - 1];
+      if (lastRec && lastRec.source === "Analyzing...") lastRec.source = "";
+      const n = states.length - 1;
+      const st = states[n];
+      const mover = st.turn === "w" ? "b" : "w";
+      if (this.timed && this.inc && n >= 3) this.time[mover] += this.inc * 1000;
+      this.lastTick = performance.now();
+      this.renderClocks();
+      const end = this.detectEnd(st, mover);
+      if (end) { this.finish(end); return; }
+      if (st.turn !== this.userColor) this.botMove();
+    },
+
+    detectEnd(st, mover) {
+      const legal = generateLegalMoves(st);
+      if (legal.length === 0) {
+        return inCheck(st, st.turn)
+          ? { winner: mover, reason: "Checkmate" }
+          : { winner: null, reason: "Stalemate" };
+      }
+      if (!hasMatingMaterial(st.board, "w") && !hasMatingMaterial(st.board, "b")) {
+        return { winner: null, reason: "Insufficient material" };
+      }
+      if ((st.halfmove || 0) >= 100) return { winner: null, reason: "50-move rule" };
+      const key = stateToFen(st).split(" ").slice(0, 4).join(" ");
+      let count = 0;
+      for (const s of states) {
+        if (stateToFen(s).split(" ").slice(0, 4).join(" ") === key) count++;
+      }
+      if (count >= 3) return { winner: null, reason: "Threefold repetition" };
+      return null;
+    },
+
+    timeout(loser) {
+      const winner = loser === "w" ? "b" : "w";
+      const st = states[states.length - 1];
+      if (!hasMatingMaterial(st.board, winner)) {
+        this.finish({ winner: null, reason: "Timeout vs insufficient material" });
+      } else {
+        this.finish({ winner, reason: "Timeout" });
+      }
+    },
+
+    async botMove() {
+      if (!this.active || this.over || this.thinking) return;
+      this.thinking = true;
+      const myToken = this.token;
+      const cfg = this.bot;
+      this.setThinkingUI(true);
+      const st = states[states.length - 1];
+      const t0 = performance.now();
+      let res = null;
+      try { res = await this.engine.search(stateToFen(st), { depth: cfg.depth, multipv: cfg.multipv }); } catch (_) {}
+      if (myToken !== this.token || !this.active || this.over) return;
+      const uci = res ? pickBotMove(res, cfg) : null;
+      const lowClock = this.timed && this.time[st.turn] < 15000;
+      const target = lowClock ? 150 : cfg.minThink + Math.random() * (cfg.maxThink - cfg.minThink);
+      const wait = Math.max(0, target - (performance.now() - t0));
+      await new Promise(r => setTimeout(r, wait));
+      if (myToken !== this.token || !this.active || this.over) return;
+      let move = uci ? uciToMove(st, uci) : null;
+      if (!move) {
+        const legal = generateLegalMoves(st);
+        move = legal[Math.floor(Math.random() * legal.length)];
+      }
+      this.thinking = false;
+      this.setThinkingUI(false);
+      executeUserBoardMove(move);
+    },
+
+    resign() {
+      if (!this.active || this.over) return;
+      if (!confirm("Resign this game?")) return;
+      this.finish({ winner: this.userColor === "w" ? "b" : "w", reason: "Resignation" });
+    },
+
+    async offerDraw() {
+      if (!this.active || this.over || this.thinking || this.offering) return;
+      if (states[states.length - 1].turn !== this.userColor) { showToast("Offer a draw on your turn."); return; }
+      const n = states.length - 1;
+      if (n < 10) { showToast(`${this.bot.name}: "Too early for a draw!"`); return; }
+      this.offering = true;
+      const myToken = this.token;
+      const res = await this.engine.search(stateToFen(states[n]), { depth: 4, multipv: 1 });
+      if (myToken !== this.token || !this.active || this.over) return;
+      this.offering = false;
+      // line score is from the user's view (user is to move); bot accepts if it is not better.
+      const botEval = res && res.lines[0] ? -res.lines[0].score : 0;
+      if (botEval <= 30) {
+        this.finish({ winner: null, reason: "Draw agreed" });
+      } else {
+        showToast(`${this.bot.name} declined the draw offer.`);
+      }
+    },
+
+    finish(end) {
+      if (this.over) return;
+      this.token++;
+      this.over = true; this.active = false;
+      this.thinking = false; this.offering = false;
+      clearInterval(this.tickTimer);
+      this.engine.stop();
+      this.setThinkingUI(false);
+      document.body.classList.remove("playing");
+      if (end.reason !== "Checkmate") SoundFX.play("end");
+
+      const userWon = end.winner === this.userColor;
+      let title, icon;
+      if (!end.winner) { title = "Draw"; icon = "🤝"; }
+      else if (userWon) { title = "You won!"; icon = "🏆"; }
+      else { title = `${this.bot.name} won`; icon = "😅"; }
+      let sub = end.reason;
+      if (end.reason === "Timeout") sub = userWon ? `${this.bot.name} ran out of time` : "You ran out of time";
+      if (end.reason === "Resignation") sub = userWon ? `${this.bot.name} resigned` : "You resigned";
+      if (end.reason === "Checkmate") sub = "Checkmate";
+
+      renderBoard();
+      updateSummaryAndAccuracy();
+      goToPly(states.length - 1);
+      this.applyPlayerBars();
+
+      const card = document.getElementById("gameResultCard");
+      card.innerHTML = `
+        <div class="result-head">
+          <img class="avatar-lg" alt="${this.bot.name}" src="${this.bot.avatar}">
+          <div>
+            <div class="result-title">${icon} ${title}</div>
+            <div class="result-sub">${sub} • vs ${this.bot.name} (${this.bot.elo})</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="primary-btn" id="resReview">Review game</button>
+          <button type="button" id="resRematch">Rematch</button>
+          <button type="button" id="resClose">Close</button>
+        </div>`;
+      document.getElementById("resReview").onclick = () => { closeModal("gameResultModal"); runFullGameReview(); };
+      document.getElementById("resRematch").onclick = () => { closeModal("gameResultModal"); Game.start(); };
+      document.getElementById("resClose").onclick = () => closeModal("gameResultModal");
+      openModal("gameResultModal");
+    }
+  };
+
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  function openGameSetup() {
+    const card = document.getElementById("gameSetupCard");
+    const render = () => {
+      const botsHtml = BOTS.map(b => `
+        <div class="bot-card ${Game.setup.bot === b.id ? "selected" : ""}" data-bot="${b.id}">
+          <img class="avatar-lg" alt="${b.name}" src="${b.avatar}">
+          <div>
+            <div class="bot-name">${b.name} <span class="elo-tag">(${b.elo})</span></div>
+            <div class="bot-sub">${b.tagline}</div>
+          </div>
+        </div>`).join("");
+      const colors = [["w", "⬜ White"], ["random", "🎲 Random"], ["b", "⬛ Black"]]
+        .map(([k, l]) => `<button type="button" data-color="${k}" class="${Game.setup.color === k ? "active" : ""}">${l}</button>`).join("");
+      const times = TIME_CONTROLS
+        .map(t => `<button type="button" data-time="${t.key}" class="${Game.setup.time === t.key ? "active" : ""}">${t.label}</button>`).join("");
+      card.innerHTML = `
+        <h3>Play a game</h3>
+        <div><div class="modal-label">Opponent</div>${botsHtml}</div>
+        <div><div class="modal-label">Play as</div><div class="seg">${colors}</div></div>
+        <div><div class="modal-label">Time</div><div class="seg">${times}</div></div>
+        <div class="modal-actions">
+          <button type="button" id="setupCancel">Cancel</button>
+          <button type="button" class="primary-btn" id="setupStart">Start game</button>
+        </div>`;
+      card.querySelectorAll("[data-bot]").forEach(el => el.onclick = () => { Game.setup.bot = el.dataset.bot; render(); });
+      card.querySelectorAll("[data-color]").forEach(el => el.onclick = () => { Game.setup.color = el.dataset.color; render(); });
+      card.querySelectorAll("[data-time]").forEach(el => el.onclick = () => { Game.setup.time = el.dataset.time; render(); });
+      document.getElementById("setupCancel").onclick = () => closeModal("gameSetupModal");
+      document.getElementById("setupStart").onclick = () => Game.start();
+    };
+    render();
+    openModal("gameSetupModal");
+  }
+
 
   const boardGrid = document.getElementById("boardGrid");
   const arrowLayer = document.getElementById("arrowLayer");
@@ -2559,9 +3206,11 @@
     document.getElementById("topName").textContent = flipped ? "White" : "Black";
     document.getElementById("bottomIcon").textContent = flipped ? "⬛" : "⬜";
     document.getElementById("bottomName").textContent = flipped ? "Black" : "White";
+    Game.applyPlayerBars();
   }
 
   function handleSquareTap(sq) {
+    if (Game.active && !Game.userCanMove()) return;
     const st = states[currentPly];
     const clickedPiece = st.board[sq];
 
@@ -2652,7 +3301,7 @@
     const newPly = states.length - 1;
     goToPly(newPly);
 
-    if (!opening.isBook) {
+    if (!opening.isBook && !Game.active) {
       const targetDepth = getSelectedTargetDepth();
       const beforeAnalysis = await evaluateHybridPosition(stBefore, {
         useCloud: false,
@@ -2715,6 +3364,7 @@
 
     goToPly(newPly);
     updateSummaryAndAccuracy();
+    if (Game.active) Game.afterMove();
   }
 
   function returnToMainLine() {
@@ -2911,8 +3561,14 @@
   }
 
   function goToPly(ply) {
+    if (Game.active) ply = states.length - 1;
     const myNavToken = ++navToken;
+    const prevPly = currentPly;
     currentPly = Math.max(0, Math.min(states.length - 1, ply));
+    if (!silentNav && currentPly > 0 && Math.abs(currentPly - prevPly) === 1) {
+      const soundRec = movesHistory[currentPly - 1];
+      if (soundRec) SoundFX.play(SoundFX.kindFor(soundRec));
+    }
     selectedSq = -1;
     legalTargets = [];
     promoOverlay.classList.remove("open");
@@ -2921,7 +3577,7 @@
     const opening = lookupOpening(sanSeq);
     document.getElementById("openingName").textContent = opening.name;
     document.getElementById("openingEco").textContent = opening.eco;
-    refreshMastersDatabase(states[currentPly]);
+    if (!Game.active) refreshMastersDatabase(states[currentPly]);
 
     const modeBadge = document.getElementById("lineModeBadge");
     const sourceBadge = document.getElementById("evalSourceBadge");
@@ -2968,7 +3624,7 @@
     if (haveFullLines) {
       renderMultiPvLines(rec.lines);
       sourceBadge.textContent = rec.source || sourceBadge.textContent;
-    } else if (reviewRunning || (rec && rec.source === "Analyzing...")) {
+    } else if (Game.active || reviewRunning || (rec && rec.source === "Analyzing...")) {
       // A background search owns the engine right now; don't fight it.
       if (rec && rec.lines && rec.lines.length) renderMultiPvLines(rec.lines);
     } else {
@@ -3042,6 +3698,8 @@
      6. PGN PARSER & FULL-GAME CLOUD + STOCKFISH NNUE REVIEW
      ========================================================= */
   function loadPgnText(pgn) {
+    Game.abort();
+    Game.clearNames();
     let body = pgn
       .replace(/\[[^\]]*\]/g, " ")
       .replace(/\{[^}]*\}/g, " ")
@@ -3080,6 +3738,7 @@
   }
 
   async function runFullGameReview() {
+    if (Game.active) { showToast("Finish the game first."); return; }
     if (reviewRunning) return;
     reviewRunning = true;
     try {
@@ -3204,7 +3863,9 @@
     btn.disabled = false;
     updateSummaryAndAccuracy();
     reviewRunning = false;
+    silentNav = true;
     goToPly(movesHistory.length);
+    silentNav = false;
     showToast(`Game Review complete in ${elapsedSec}s!`);
   }
 
@@ -3251,6 +3912,25 @@
   document.getElementById("btnAnalyze").onclick = () => runFullGameReview();
   document.getElementById("btnReturnMain").onclick = () => returnToMainLine();
 
+  (function initSoundButton() {
+    const btn = document.getElementById("btnSound");
+    if (!btn) return;
+    const refresh = () => { btn.textContent = SoundFX.isEnabled() ? "🔊" : "🔇"; };
+    btn.onclick = () => {
+      SoundFX.setEnabled(!SoundFX.isEnabled());
+      refresh();
+      if (SoundFX.isEnabled()) SoundFX.play("move");
+    };
+    refresh();
+  })();
+
+  document.getElementById("btnPlayBot").onclick = openGameSetup;
+  document.getElementById("btnResign").onclick = () => Game.resign();
+  document.getElementById("btnOfferDraw").onclick = () => Game.offerDraw();
+  ["gameSetupModal", "gameResultModal"].forEach(id => {
+    document.getElementById(id).addEventListener("click", (e) => { if (e.target.id === id) closeModal(id); });
+  });
+
   document.getElementById("btnFlip").onclick = () => {
     flipped = !flipped;
     updateSummaryAndAccuracy();
@@ -3258,6 +3938,8 @@
   };
 
   document.getElementById("btnReset").onclick = () => {
+    Game.abort();
+    Game.clearNames();
     mainStates = [createInitialState()];
     mainMoves = [];
     states = [createInitialState()];
