@@ -1906,87 +1906,108 @@
     async bootRealStockfish() {
       if (this.ready) return true;
 
-      // Stockfish.js 19.0.2 Lite single-threaded from UNPKG.
-      // GitHub Release assets may be served as application/octet-stream, which
-      // can prevent importScripts() from accepting the worker JavaScript.
-      // UNPKG serves the npm package files with JavaScript/WASM MIME types and CORS.
-      // Keep the Blob worker because Worker() cannot directly load a cross-origin URL.
-      const base = "https://unpkg.com/stockfish@19.0.2/bin/";
-      const cand = {
-        label: "Stockfish 19 Lite NNUE • Single-thread",
-        scriptUrl: base + "stockfish-19-lite-single.js",
-        baseDir: base,
-        threads: 1,
-        hash: 32
-      };
-      this.bootError = "";
-
-      try {
-        const workerBootstrap = `
-          self.Module = self.Module || {};
-          self.Module.locateFile = function(path) {
-            if (/^https?:\/\//.test(path)) return path;
-            return ${JSON.stringify(cand.baseDir)} + path;
-          };
-          importScripts(${JSON.stringify(cand.scriptUrl)});
-        `;
-        const blob = new Blob([workerBootstrap], { type: "application/javascript" });
-        const blobUrl = URL.createObjectURL(blob);
-        const worker = new Worker(blobUrl);
-
-        const booted = await new Promise((resolve) => {
-          let gotUciOk = false;
-          let settled = false;
-          const finish = (value, reason = "") => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timeout);
-            if (reason) this.bootError = reason;
-            if (!value) {
-              try { worker.terminate(); } catch (_) {}
-            }
-            resolve(value);
-          };
-          const timeout = setTimeout(() => {
-            finish(false, "Engine startup timed out while loading the JS/WASM files.");
-          }, 60000);
-          worker.onerror = (event) => {
-            const detail = event && event.message ? event.message : "Worker script/WASM loading error.";
-            finish(false, detail);
-          };
-          worker.onmessageerror = () => finish(false, "Could not read a message from the Stockfish worker.");
-          worker.onmessage = (e) => {
-            const line = typeof e.data === "string" ? e.data : (e.data && e.data.data ? e.data.data : "");
-            if (!line) return;
-            if (line === "uciok") {
-              gotUciOk = true;
-              worker.postMessage("isready");
-            } else if (line === "readyok" && gotUciOk) {
-              finish(true);
-            }
-          };
-          worker.postMessage("uci");
-        });
-        URL.revokeObjectURL(blobUrl);
-
-        if (booted) {
-          this.worker = worker;
-          this.ready = true;
-          this.engineLabel = cand.label;
-          this.engineThreads = cand.threads;
-          this._attachRuntimeListeners();
-          this.worker.postMessage(`setoption name Threads value ${cand.threads}`);
-          this.worker.postMessage(`setoption name Hash value ${cand.hash}`);
-          this.worker.postMessage("setoption name MultiPV value 1");
-          this.worker.postMessage("setoption name UCI_AnalyseMode value true");
-          await this._waitReady();
-          SF_CACHE.clear();
-          return true;
+      // Try two independent public mirrors for the exact official npm assets.
+      // The worker is a Blob so the page can import a cross-origin classic script;
+      // locateFile pins the matching WASM to the same mirror and version.
+      const candidates = [
+        {
+          label: "Stockfish 19 Lite NNUE • UNPKG",
+          baseDir: "https://unpkg.com/stockfish@19.0.2/bin/"
+        },
+        {
+          label: "Stockfish 19 Lite NNUE • jsDelivr GitHub mirror",
+          baseDir: "https://cdn.jsdelivr.net/gh/nmrugg/stockfish.js@v19.0.2/bin/"
         }
-      } catch (err) {
-        this.bootError = err && err.message ? err.message : String(err);
+      ];
+      this.bootError = "";
+      const errors = [];
+
+      for (const cand of candidates) {
+        const scriptUrl = cand.baseDir + "stockfish-19-lite-single.js";
+        let worker = null;
+        let blobUrl = null;
+        try {
+          const workerBootstrap = `
+            try {
+              self.Module = self.Module || {};
+              self.Module.locateFile = function(path) {
+                if (/^https?:\\/\\//.test(path)) return path;
+                return ${JSON.stringify(cand.baseDir)} + path.replace(/^\\.\\//, "");
+              };
+              importScripts(${JSON.stringify(scriptUrl)});
+            } catch (err) {
+              const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
+              self.postMessage("__SF_BOOT_ERROR__" + detail);
+              throw err;
+            }
+          `;
+          const blob = new Blob([workerBootstrap], { type: "application/javascript" });
+          blobUrl = URL.createObjectURL(blob);
+          worker = new Worker(blobUrl);
+
+          const booted = await new Promise((resolve) => {
+            let gotUciOk = false;
+            let settled = false;
+            const finish = (value, reason = "") => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timeout);
+              if (reason) this.bootError = reason;
+              resolve(value);
+            };
+            const timeout = setTimeout(() => {
+              finish(false, "Timed out waiting for UCI handshake (uciok/readyok) from " + cand.baseDir);
+            }, 18000);
+            worker.onerror = (event) => {
+              const parts = [];
+              if (event && event.message) parts.push(event.message);
+              if (event && event.filename) parts.push("file=" + event.filename);
+              if (event && event.lineno) parts.push("line=" + event.lineno);
+              finish(false, parts.length ? parts.join(" | ") : "Worker script/WASM loading error from " + cand.baseDir);
+            };
+            worker.onmessageerror = () => finish(false, "Worker message decoding failed.");
+            worker.onmessage = (event) => {
+              const line = typeof event.data === "string" ? event.data : (event.data && event.data.data ? event.data.data : "");
+              if (!line) return;
+              if (line.startsWith("__SF_BOOT_ERROR__")) {
+                finish(false, "Bootstrap error: " + line.slice("__SF_BOOT_ERROR__".length));
+              } else if (line === "uciok") {
+                gotUciOk = true;
+                worker.postMessage("isready");
+              } else if (line === "readyok" && gotUciOk) {
+                finish(true);
+              }
+            };
+            worker.postMessage("uci");
+          });
+
+          if (blobUrl) URL.revokeObjectURL(blobUrl);
+          blobUrl = null;
+          if (booted) {
+            this.worker = worker;
+            this.ready = true;
+            this.engineLabel = "Stockfish 19 Lite NNUE • Single-thread";
+            this.engineThreads = 1;
+            this._attachRuntimeListeners();
+            this.worker.postMessage("setoption name Hash value 32");
+            this.worker.postMessage("setoption name MultiPV value 1");
+            this.worker.postMessage("setoption name UCI_AnalyseMode value true");
+            await this._waitReady();
+            SF_CACHE.clear();
+            return true;
+          }
+          errors.push(cand.label + ": " + (this.bootError || "No UCI response"));
+          try { worker.terminate(); } catch (_) {}
+        } catch (err) {
+          const detail = err && err.message ? err.message : String(err);
+          errors.push(cand.label + ": " + detail);
+          try { if (worker) worker.terminate(); } catch (_) {}
+        } finally {
+          if (blobUrl) URL.revokeObjectURL(blobUrl);
+        }
       }
 
+      this.bootError = errors.join(" || ") || "Both Stockfish mirrors failed without a browser error message.";
       this.ready = false;
       this.engineLabel = "Stockfish unavailable";
       return false;
@@ -3263,6 +3284,9 @@
       badge.style.whiteSpace = "normal";
       badge.style.overflowWrap = "anywhere";
       badge.style.maxWidth = "min(100%, 680px)";
+      badge.style.whiteSpace = "normal";
+      badge.style.overflowWrap = "anywhere";
+      badge.style.lineHeight = "1.35";
       goToPly(currentPly);
     }
   });
