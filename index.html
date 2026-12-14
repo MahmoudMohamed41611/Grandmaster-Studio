@@ -82,6 +82,11 @@
       background: #3b2d14;
       color: #ffcf66;
       border-color: #8a6420;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      max-width: min(100%, 680px);
+      border-radius: 8px;
+      line-height: 1.45;
     }
 
     .header-actions {
@@ -754,10 +759,10 @@
 <header>
   <div class="brand">
     <span>♟️ Grandmaster Studio</span>
-    <span class="badge-engine booting" id="engineStatus">Loading Stockfish 19 Full NNUE...</span>
+    <span class="badge-engine booting" id="engineStatus">Loading Stockfish 19 Lite NNUE...</span>
   </div>
   <div class="header-actions">
-    <select id="depthSelect" title="Stockfish 19 full-network search depth (higher depths take longer)" aria-label="Target Search Depth">
+    <select id="depthSelect" title="Stockfish 19 Lite search depth (higher depths take longer)" aria-label="Target Search Depth">
       <option value="10" selected>Depth 10 (Fast)</option>
       <option value="12">Depth 12 (Balanced)</option>
       <option value="14">Depth 14 (Deep)</option>
@@ -1901,12 +1906,12 @@
     async bootRealStockfish() {
       if (this.ready) return true;
 
-      // Use the official Stockfish.js GitHub release assets directly.
-      // jsDelivr rejects the entire npm package because its combined size
-      // exceeds the CDN package limit, even when requesting the small Lite files.
-      // Lite single-thread is the recommended static-hosting build and needs
-      // no cross-origin isolation headers.
-      const base = "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/";
+      // Stockfish.js 19.0.2 Lite single-threaded from UNPKG.
+      // GitHub Release assets may be served as application/octet-stream, which
+      // can prevent importScripts() from accepting the worker JavaScript.
+      // UNPKG serves the npm package files with JavaScript/WASM MIME types and CORS.
+      // Keep the Blob worker because Worker() cannot directly load a cross-origin URL.
+      const base = "https://unpkg.com/stockfish@19.0.2/bin/";
       const cand = {
         label: "Stockfish 19 Lite NNUE • Single-thread",
         scriptUrl: base + "stockfish-19-lite-single.js",
@@ -1918,18 +1923,12 @@
 
       try {
         const workerBootstrap = `
-          try {
-            self.Module = self.Module || {};
-            self.Module.locateFile = function(path) {
-              if (/^https?:\/\//.test(path)) return path;
-              return ${JSON.stringify(cand.baseDir)} + path;
-            };
-            importScripts(${JSON.stringify(cand.scriptUrl)});
-          } catch (err) {
-            const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
-            self.postMessage("__SF_BOOT_ERROR__" + detail);
-            throw err;
-          }
+          self.Module = self.Module || {};
+          self.Module.locateFile = function(path) {
+            if (/^https?:\/\//.test(path)) return path;
+            return ${JSON.stringify(cand.baseDir)} + path;
+          };
+          importScripts(${JSON.stringify(cand.scriptUrl)});
         `;
         const blob = new Blob([workerBootstrap], { type: "application/javascript" });
         const blobUrl = URL.createObjectURL(blob);
@@ -1952,21 +1951,13 @@
             finish(false, "Engine startup timed out while loading the JS/WASM files.");
           }, 60000);
           worker.onerror = (event) => {
-            const parts = [];
-            if (event && event.message) parts.push(event.message);
-            if (event && event.filename) parts.push("file=" + event.filename);
-            if (event && event.lineno) parts.push("line=" + event.lineno);
-            if (event && event.colno) parts.push("column=" + event.colno);
-            finish(false, parts.length ? parts.join(" | ") : "Worker script/WASM loading error (no browser detail supplied).");
+            const detail = event && event.message ? event.message : "Worker script/WASM loading error.";
+            finish(false, detail);
           };
           worker.onmessageerror = () => finish(false, "Could not read a message from the Stockfish worker.");
           worker.onmessage = (e) => {
             const line = typeof e.data === "string" ? e.data : (e.data && e.data.data ? e.data.data : "");
             if (!line) return;
-            if (line.startsWith("__SF_BOOT_ERROR__")) {
-              finish(false, "Stockfish bootstrap failed: " + line.slice("__SF_BOOT_ERROR__".length));
-              return;
-            }
             if (line === "uciok") {
               gotUciOk = true;
               worker.postMessage("isready");
@@ -3134,7 +3125,7 @@
     }
 
     const elapsedSec = ((performance.now() - t0) / 1000).toFixed(1);
-    status.textContent = sfEngine.ready ? `${sfEngine.engineLabel} • Target depth ${reviewDepth}` : "Stockfish 19 unavailable • local fallback";
+    status.textContent = sfEngine.ready ? `${sfEngine.engineLabel} • Target depth ${reviewDepth}` : `Stockfish unavailable • ${sfEngine.bootError || "Local fallback active"}`;
     btn.disabled = false;
     updateSummaryAndAccuracy();
     goToPly(movesHistory.length);
@@ -3267,8 +3258,11 @@
       goToPly(currentPly);
     } else {
       badge.textContent = `Stockfish unavailable • ${sfEngine.bootError || "Local fallback active"}`;
-      badge.title = "Diagnostic detail: " + (sfEngine.bootError || "No error detail received");
+      badge.title = "Stockfish diagnostic: " + (sfEngine.bootError || "No error detail received");
       badge.classList.add("offline");
+      badge.style.whiteSpace = "normal";
+      badge.style.overflowWrap = "anywhere";
+      badge.style.maxWidth = "min(100%, 680px)";
       goToPly(currentPly);
     }
   });
