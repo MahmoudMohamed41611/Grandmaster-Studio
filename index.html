@@ -1906,111 +1906,72 @@
     async bootRealStockfish() {
       if (this.ready) return true;
 
-      // Try two independent public mirrors for the exact official npm assets.
-      // The worker is a Blob so the page can import a cross-origin classic script;
-      // locateFile pins the matching WASM to the same mirror and version.
-      const candidates = [
-        {
-          label: "Stockfish 19 Lite NNUE • UNPKG",
-          baseDir: "https://unpkg.com/stockfish@19.0.2/bin/"
-        },
-        {
-          label: "Stockfish 19 Lite NNUE • jsDelivr GitHub mirror",
-          baseDir: "https://cdn.jsdelivr.net/gh/nmrugg/stockfish.js@v19.0.2/bin/"
-        }
-      ];
+      // Run the matching Stockfish Lite Single assets from this same GitHub Pages site.
+      // Keep stockfish-19-lite-single.js and stockfish-19-lite-single.wasm beside index.html.
       this.bootError = "";
-      const errors = [];
+      let worker = null;
+      try {
+        worker = new Worker("./stockfish-19-lite-single.js");
 
-      for (const cand of candidates) {
-        const scriptUrl = cand.baseDir + "stockfish-19-lite-single.js";
-        let worker = null;
-        let blobUrl = null;
-        try {
-          const workerBootstrap = `
-            try {
-              self.Module = self.Module || {};
-              self.Module.locateFile = function(path) {
-                if (/^https?:\\/\\//.test(path)) return path;
-                return ${JSON.stringify(cand.baseDir)} + path.replace(/^\\.\\//, "");
-              };
-              importScripts(${JSON.stringify(scriptUrl)});
-            } catch (err) {
-              const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
-              self.postMessage("__SF_BOOT_ERROR__" + detail);
-              throw err;
+        const booted = await new Promise((resolve) => {
+          let gotUciOk = false;
+          let settled = false;
+          const finish = (value, reason = "") => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            if (reason) this.bootError = reason;
+            resolve(value);
+          };
+          const timeout = setTimeout(() => {
+            finish(false, "Local Stockfish did not answer the UCI handshake within 20 seconds. Check that both matching engine files are deployed beside index.html.");
+          }, 20000);
+
+          worker.onerror = (event) => {
+            const detail = event && event.message ? event.message : "The local Stockfish worker could not load. Check the JS/WASM filenames and GitHub Pages deployment.";
+            finish(false, detail);
+          };
+          worker.onmessageerror = () => finish(false, "Local Stockfish worker message decoding failed.");
+          worker.onmessage = (event) => {
+            const line = typeof event.data === "string" ? event.data : (event.data && event.data.data ? event.data.data : "");
+            if (!line) return;
+            if (line === "uciok") {
+              gotUciOk = true;
+              worker.postMessage("isready");
+            } else if (line === "readyok" && gotUciOk) {
+              finish(true);
             }
-          `;
-          const blob = new Blob([workerBootstrap], { type: "application/javascript" });
-          blobUrl = URL.createObjectURL(blob);
-          worker = new Worker(blobUrl);
+          };
 
-          const booted = await new Promise((resolve) => {
-            let gotUciOk = false;
-            let settled = false;
-            const finish = (value, reason = "") => {
-              if (settled) return;
-              settled = true;
-              clearTimeout(timeout);
-              if (reason) this.bootError = reason;
-              resolve(value);
-            };
-            const timeout = setTimeout(() => {
-              finish(false, "Timed out waiting for UCI handshake (uciok/readyok) from " + cand.baseDir);
-            }, 18000);
-            worker.onerror = (event) => {
-              const parts = [];
-              if (event && event.message) parts.push(event.message);
-              if (event && event.filename) parts.push("file=" + event.filename);
-              if (event && event.lineno) parts.push("line=" + event.lineno);
-              finish(false, parts.length ? parts.join(" | ") : "Worker script/WASM loading error from " + cand.baseDir);
-            };
-            worker.onmessageerror = () => finish(false, "Worker message decoding failed.");
-            worker.onmessage = (event) => {
-              const line = typeof event.data === "string" ? event.data : (event.data && event.data.data ? event.data.data : "");
-              if (!line) return;
-              if (line.startsWith("__SF_BOOT_ERROR__")) {
-                finish(false, "Bootstrap error: " + line.slice("__SF_BOOT_ERROR__".length));
-              } else if (line === "uciok") {
-                gotUciOk = true;
-                worker.postMessage("isready");
-              } else if (line === "readyok" && gotUciOk) {
-                finish(true);
-              }
-            };
-            worker.postMessage("uci");
-          });
+          // Stockfish's worker queues this until its message handler is initialized.
+          worker.postMessage("uci");
+        });
 
-          if (blobUrl) URL.revokeObjectURL(blobUrl);
-          blobUrl = null;
-          if (booted) {
-            this.worker = worker;
-            this.ready = true;
-            this.engineLabel = "Stockfish 19 Lite NNUE • Single-thread";
-            this.engineThreads = 1;
-            this._attachRuntimeListeners();
-            this.worker.postMessage("setoption name Hash value 32");
-            this.worker.postMessage("setoption name MultiPV value 1");
-            this.worker.postMessage("setoption name UCI_AnalyseMode value true");
-            await this._waitReady();
-            SF_CACHE.clear();
-            return true;
-          }
-          errors.push(cand.label + ": " + (this.bootError || "No UCI response"));
+        if (!booted) {
           try { worker.terminate(); } catch (_) {}
-        } catch (err) {
-          const detail = err && err.message ? err.message : String(err);
-          errors.push(cand.label + ": " + detail);
-          try { if (worker) worker.terminate(); } catch (_) {}
-        } finally {
-          if (blobUrl) URL.revokeObjectURL(blobUrl);
+          this.ready = false;
+          this.engineLabel = "Stockfish unavailable";
+          return false;
         }
-      }
 
-      this.bootError = errors.join(" || ") || "Both Stockfish mirrors failed without a browser error message.";
-      this.ready = false;
-      this.engineLabel = "Stockfish unavailable";
-      return false;
+        this.worker = worker;
+        this.ready = true;
+        this.engineLabel = "Stockfish 19 Lite NNUE • Local";
+        this.engineThreads = 1;
+        this._attachRuntimeListeners();
+        this.worker.postMessage("setoption name Hash value 32");
+        this.worker.postMessage("setoption name MultiPV value 1");
+        this.worker.postMessage("setoption name UCI_AnalyseMode value true");
+        await this._waitReady();
+        SF_CACHE.clear();
+        return true;
+      } catch (err) {
+        if (worker) { try { worker.terminate(); } catch (_) {} }
+        this.bootError = err && err.message ? err.message : String(err);
+        this.ready = false;
+        this.engineLabel = "Stockfish unavailable";
+        return false;
+      }
     }
 
     _attachRuntimeListeners() {
