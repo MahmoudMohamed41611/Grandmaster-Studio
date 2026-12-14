@@ -2385,15 +2385,12 @@
     return (pawns > 0 ? "+" : "") + pawns.toFixed(1);
   }
 
-  // Bar position = Stockfish's own expected score for White, (W + D/2) / 1000,
-  // taken from its WDL output. Falls back to a cp->win% curve only when WDL is
-  // unavailable (offline fallback / cloud source).
+  // Bar position follows Stockfish's centipawn score through a moderate
+  // logistic curve (+1.0 ~ 59%, +3.0 ~ 80%, +5.0 ~ 93%) so ordinary
+  // advantages are not drawn as near-wins. Stockfish's WDL output is kept
+  // for the tooltip only, because its raw win odds are far more extreme.
   function evalToBarPercent(whiteCp, whiteWdl) {
     if (Math.abs(whiteCp) >= 18000) return whiteCp > 0 ? 100 : 0;
-    if (Array.isArray(whiteWdl) && whiteWdl.length === 3) {
-      const tot = whiteWdl[0] + whiteWdl[1] + whiteWdl[2];
-      if (tot > 0) return 100 * (whiteWdl[0] + whiteWdl[1] / 2) / tot;
-    }
     return cpToWinPercent(whiteCp);
   }
 
