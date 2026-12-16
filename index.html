@@ -6,20 +6,23 @@
   <title>Grandmaster Studio — Stockfish NNUE &amp; Cloud Analysis</title>
   <style>
     :root {
-      --bg-main: #161512;
-      --bg-panel: #262421;
-      --bg-card: #302e2c;
-      --bg-hover: #3d3a37;
-      --border: #3d3a37;
-      --text-main: #f3f3f3;
-      --text-muted: #a6a39f;
+      --bg-main: #121210;
+      --bg-panel: #1f1e1b;
+      --bg-card: #2a2824;
+      --bg-hover: #383530;
+      --border: #383530;
+      --border-strong: #4a4640;
+      --text-main: #f4f4f2;
+      --text-muted: #aba7a0;
       --accent: #81b64c;
-      --accent-hover: #95cc5b;
+      --accent-hover: #96ce5d;
       --sq-light: #ebecd0;
       --sq-dark: #739552;
       --sq-last: rgba(245, 246, 130, 0.56);
       --sq-select: rgba(255, 215, 0, 0.62);
       --sq-check: radial-gradient(circle, rgba(235, 30, 30, 0.92) 0%, rgba(200, 0, 0, 0.48) 55%, transparent 78%);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
     }
 
     * {
@@ -30,7 +33,7 @@
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg-main);
+      background: radial-gradient(circle at 50% -10%, rgba(129, 182, 76, 0.12), transparent 45%), var(--bg-main);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       min-height: 100vh;
@@ -38,7 +41,8 @@
     }
 
     header {
-      background: var(--bg-panel);
+      background: rgba(31, 30, 27, 0.94);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 10px 14px;
       display: flex;
@@ -100,17 +104,18 @@
       background: var(--bg-card);
       color: var(--text-main);
       border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 7px 10px;
+      border-radius: 8px;
+      padding: 7px 11px;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       touch-action: manipulation;
-      transition: background 0.12s ease, transform 0.06s ease;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.06s ease;
     }
 
     button:hover, select:hover {
       background: var(--bg-hover);
+      border-color: var(--border-strong);
     }
 
     button:active {
@@ -143,6 +148,10 @@
       margin: 0 auto;
     }
 
+    .layout.events-hidden {
+      display: none !important;
+    }
+
     @media (max-width: 860px) {
       .layout {
         grid-template-columns: 1fr;
@@ -163,8 +172,8 @@
       align-items: center;
       justify-content: space-between;
       background: var(--bg-panel);
-      padding: 7px 11px;
-      border-radius: 7px;
+      padding: 8px 12px;
+      border-radius: 9px;
       font-size: 13px;
       border: 1px solid var(--border);
     }
@@ -179,7 +188,7 @@
     .acc-pill {
       font-size: 12px;
       padding: 2px 8px;
-      border-radius: 5px;
+      border-radius: 6px;
       background: var(--bg-card);
       color: var(--text-muted);
       font-weight: 700;
@@ -196,7 +205,7 @@
       width: 30px;
       min-width: 30px;
       background: #23211e;
-      border-radius: 6px;
+      border-radius: 7px;
       border: 1px solid var(--border);
       position: relative;
       overflow: hidden;
@@ -248,23 +257,25 @@
 
     .board-container {
       position: relative;
+      display: block;
       flex: 1 1 auto;
       width: 100%;
-      min-height: 260px;
+      min-width: 220px;
+      min-height: 220px;
       aspect-ratio: 1 / 1;
-      border-radius: 7px;
+      border-radius: 10px;
       overflow: hidden;
-      border: 2px solid var(--border);
+      border: 2px solid var(--border-strong);
       touch-action: manipulation;
       user-select: none;
       background: var(--sq-dark);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: var(--shadow-lg);
     }
 
     .board-grid {
       display: grid;
-      grid-template-columns: repeat(8, 12.5%);
-      grid-template-rows: repeat(8, 12.5%);
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
       width: 100%;
       height: 100%;
       position: absolute;
@@ -275,6 +286,8 @@
       position: relative;
       width: 100%;
       height: 100%;
+      min-width: 0;
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -316,6 +329,39 @@
     .square.light .coord-rank, .square.light .coord-file { color: var(--sq-dark); }
     .square.dark .coord-rank, .square.dark .coord-file { color: var(--sq-light); }
 
+    body.hide-coords .coord-rank,
+    body.hide-coords .coord-file,
+    body.hide-coords .puzzle-rank,
+    body.hide-coords .puzzle-file {
+      display: none !important;
+    }
+
+    body.hide-last-move .square.last-move::after,
+    body.hide-last-move .native-puzzle-square.last::after {
+      display: none !important;
+    }
+
+    body.marker-glow .legal-dot,
+    body.marker-glow .native-puzzle-square.target::before {
+      background: var(--accent) !important;
+      box-shadow: 0 0 8px var(--accent) !important;
+    }
+    body.marker-glow .legal-ring {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 8px var(--accent) !important;
+    }
+
+    body.marker-minimal .legal-dot,
+    body.marker-minimal .native-puzzle-square.target::before {
+      width: 18% !important;
+      height: 18% !important;
+      background: rgba(0, 0, 0, 0.34) !important;
+    }
+    body.marker-minimal .legal-ring {
+      border-width: 2.5px !important;
+      border-color: rgba(0, 0, 0, 0.36) !important;
+    }
+
     .legal-dot {
       width: 28%;
       height: 28%;
@@ -335,6 +381,10 @@
     }
 
     .piece {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 85%;
       height: 85%;
       z-index: 2;
@@ -385,10 +435,11 @@
     .panel {
       background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      box-shadow: var(--shadow-md);
     }
 
     .opening-banner {
@@ -415,7 +466,7 @@
 
     .line-status-bar {
       padding: 6px 12px;
-      background: #1d1c19;
+      background: #191815;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -454,16 +505,16 @@
     }
 
     .btn-mini {
-      padding: 3px 8px;
+      padding: 4px 8px;
       font-size: 11px;
-      border-radius: 5px;
+      border-radius: 6px;
     }
 
     .engine-lines {
       padding: 8px 12px;
       border-bottom: 1px solid var(--border);
       font-size: 12px;
-      background: #1f1e1b;
+      background: #1a1916;
       display: flex;
       flex-direction: column;
       gap: 5px;
@@ -535,7 +586,7 @@
 
     .move-cell {
       padding: 5px 8px;
-      border-radius: 4px;
+      border-radius: 5px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -568,7 +619,7 @@
 
     .eval-chart-box {
       padding: 6px 10px 4px;
-      background: #1a1917;
+      background: #171614;
       border-top: 1px solid var(--border);
     }
 
@@ -586,7 +637,7 @@
       width: 100%;
       height: 54px;
       display: block;
-      border-radius: 4px;
+      border-radius: 5px;
       background: #252320;
       cursor: pointer;
       border: 1px solid #35322e;
@@ -598,7 +649,7 @@
       gap: 4px;
       padding: 8px 10px;
       border-top: 1px solid var(--border);
-      background: #1f1e1b;
+      background: #1a1916;
       font-size: 11px;
       text-align: center;
     }
@@ -606,7 +657,7 @@
     .sum-box {
       background: var(--bg-card);
       padding: 4px 2px;
-      border-radius: 5px;
+      border-radius: 6px;
     }
 
     .pgn-box {
@@ -620,10 +671,10 @@
     textarea {
       width: 100%;
       height: 70px;
-      background: #181715;
+      background: #151412;
       color: var(--text-main);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 7px;
       padding: 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px;
@@ -682,78 +733,94 @@
       opacity: 1;
     }
 
-    .database-panel{margin:10px 10px 12px;padding:12px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px}
-    .database-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px;margin-bottom:9px}
-    .database-subtitle{color:var(--text-muted);font-size:11px;font-weight:500}
-    .db-moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:6px;margin-top:8px}
-    .db-move{background:var(--bg-panel);border:1px solid var(--border);border-radius:7px;padding:7px;font-size:11px;display:flex;justify-content:space-between;gap:6px}
-    .db-move strong{color:var(--accent)}
-    .db-games{display:grid;gap:6px;margin-top:8px}
-    .db-game{display:block;color:var(--text-main);text-decoration:none;background:var(--bg-panel);border:1px solid var(--border);border-radius:7px;padding:7px;font-size:11px}
-    .db-game:hover{border-color:var(--accent)}
-    .db-muted{color:var(--text-muted);font-size:11px;line-height:1.5}
-    .db-search-row{display:flex;gap:6px;margin-top:8px}
-    .db-search-row input{min-width:0;flex:1;background:var(--bg-panel);color:var(--text-main);border:1px solid var(--border);border-radius:7px;padding:8px;font-size:12px}
-    .db-search-row button{white-space:nowrap}
-    .db-player-card{margin-top:8px;padding:8px;border-radius:7px;background:var(--bg-panel);font-size:11px;line-height:1.6}
-    .db-player-card a{color:var(--accent)}
-    @media(max-width:480px){.db-search-row{flex-wrap:wrap}.db-search-row input{flex-basis:100%}}
+    .database-panel {
+      margin: 10px 10px 12px;
+      padding: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .database-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 9px;
+    }
+    .database-subtitle { color: var(--text-muted); font-size: 11px; font-weight: 500; }
+    .db-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px; margin-top: 8px; }
+    .db-move { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 7px; padding: 7px; font-size: 11px; display: flex; justify-content: space-between; gap: 6px; }
+    .db-move strong { color: var(--accent); }
+    .db-games { display: grid; gap: 6px; margin-top: 8px; }
+    .db-game { display: block; color: var(--text-main); text-decoration: none; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 7px; padding: 7px; font-size: 11px; }
+    .db-game:hover { border-color: var(--accent); }
+    .db-muted { color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+    .db-search-row { display: flex; gap: 6px; margin-top: 8px; }
+    .db-search-row input { min-width: 0; flex: 1; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 7px; padding: 8px; font-size: 12px; }
+    .db-search-row button { white-space: nowrap; }
+    .db-player-card { margin-top: 8px; padding: 8px; border-radius: 7px; background: var(--bg-panel); font-size: 11px; line-height: 1.6; }
+    .db-player-card a { color: var(--accent); }
+    @media (max-width: 480px) {
+      .db-search-row { flex-wrap: wrap; }
+      .db-search-row input { flex-basis: 100%; }
+    }
 
     /* Events hub & WCC 2026 */
-    .events-page{display:none;max-width:1120px;margin:18px auto;padding:0 14px 28px}
-    .events-page.active{display:block}
-    .layout.events-hidden{display:none!important}
-    .events-hero{background:linear-gradient(135deg,#263a20,#262421 70%);border:1px solid #496a35;border-radius:12px;padding:18px;margin-bottom:14px}
-    .events-hero h1{font-size:clamp(22px,4vw,30px);margin:0 0 7px}
-    .events-hero p{color:#d0d0c8;font-size:13px;line-height:1.6;margin:0}
-    .events-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
-    .events-filters{display:flex;gap:7px;flex-wrap:wrap}
-    .events-filters button.active{background:var(--accent);color:#111;border-color:var(--accent)}
-    .events-updated{color:var(--text-muted);font-size:11px}
-    .events-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
-    .event-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:13px;display:flex;flex-direction:column;gap:8px;min-width:0}
-    .event-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-    .event-status{font-size:10px;font-weight:800;border-radius:999px;padding:4px 8px;background:#343c2c;color:#b5e58b}
-    .event-status.upcoming{background:#27364a;color:#a8ceff}
-    .event-status.finished{background:#393633;color:#c1bbb2}
-    .event-card h3{font-size:15px;line-height:1.35;margin:0}
-    .event-meta{display:grid;gap:4px;color:var(--text-muted);font-size:12px}
-    .event-desc{font-size:12px;line-height:1.5;color:#d2d0ca;margin:0}
-    .event-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px;align-items:center}
-    .event-links a{color:var(--accent);font-size:12px;font-weight:700;text-decoration:none}
-    .event-links a:hover{text-decoration:underline}
-    .events-section-title{font-size:15px;margin:18px 0 9px}
-    .events-note{font-size:11px;color:var(--text-muted);line-height:1.6;margin-top:14px}
-    .events-empty{display:none;padding:22px;text-align:center;color:var(--text-muted);border:1px dashed var(--border);border-radius:9px}
-    .events-subnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-    .events-subnav button.active{background:var(--accent);color:#111;border-color:var(--accent)}
-    .live-games-panel{display:none;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:14px;margin:10px 0 18px}
-    .live-games-panel.active{display:block}
-    .live-games-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-    .live-games-head h2{font-size:17px;margin:0}
-    .live-games-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
-    .live-games-controls select{background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:7px;padding:7px}
-    .live-board-frame{width:100%;height:min(72vh,650px);min-height:430px;border:0;border-radius:9px;background:#262421}
-    .live-games-note{font-size:12px;line-height:1.6;color:var(--text-muted);margin:10px 0 0}
-    .live-source-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
-    .live-source-links a{color:var(--accent);font-size:12px;font-weight:700;text-decoration:none}
-    .wcc-archive-card{background:linear-gradient(145deg,#252822,#1f1e1b);border:1px solid #496a35;border-radius:12px;padding:15px;margin:14px 0 18px}
-    .wcc-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-    .wcc-score-badge{background:#1b2e16;border:1px solid #598a3e;color:#b5e58b;padding:5px 11px;border-radius:999px;font-weight:800;font-size:12.5px}
-    .wcc-table-wrap{overflow-x:auto;margin-top:10px;border:1px solid var(--border);border-radius:8px}
-    .wcc-table{width:100%;border-collapse:collapse;font-size:12px;min-width:540px}
-    .wcc-table th,.wcc-table td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)}
-    .wcc-table th{background:#1c1b19;color:var(--text-muted);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
-    .wcc-table tr:last-child td{border-bottom:none}
-    .wcc-table tr.decisive{background:rgba(129,182,76,0.08)}
-    .live-tournaments-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin:12px 0}
-    .live-tourney-box{background:var(--bg-card);border:1px solid var(--border);border-radius:9px;padding:11px;display:flex;flex-direction:column;gap:6px}
-    .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#81b64c;margin-right:6px;box-shadow:0 0 8px #81b64c}
-    @media(max-width:560px){.live-board-frame{height:560px;min-height:400px}}
-    .events-nav-active{background:var(--accent)!important;color:#111!important;border-color:var(--accent)!important}
-    @media(max-width:560px){.events-page{padding-left:10px;padding-right:10px}.events-hero{padding:14px}.events-toolbar{align-items:flex-start}}
+    .events-page { display: none; max-width: 1120px; margin: 18px auto; padding: 0 14px 28px; }
+    .events-page.active { display: block; }
+    .events-hero { background: linear-gradient(135deg, #263a20, #262421 70%); border: 1px solid #496a35; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    .events-hero h1 { font-size: clamp(22px, 4vw, 30px); margin: 0 0 7px; }
+    .events-hero p { color: #d0d0c8; font-size: 13px; line-height: 1.6; margin: 0; }
+    .events-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+    .events-filters { display: flex; gap: 7px; flex-wrap: wrap; }
+    .events-filters button.active { background: var(--accent); color: #111; border-color: var(--accent); }
+    .events-updated { color: var(--text-muted); font-size: 11px; }
+    .events-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+    .event-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 13px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .event-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .event-status { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 4px 8px; background: #343c2c; color: #b5e58b; }
+    .event-status.upcoming { background: #27364a; color: #a8ceff; }
+    .event-status.finished { background: #393633; color: #c1bbb2; }
+    .event-card h3 { font-size: 15px; line-height: 1.35; margin: 0; }
+    .event-meta { display: grid; gap: 4px; color: var(--text-muted); font-size: 12px; }
+    .event-desc { font-size: 12px; line-height: 1.5; color: #d2d0ca; margin: 0; }
+    .event-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; align-items: center; }
+    .event-links a { color: var(--accent); font-size: 12px; font-weight: 700; text-decoration: none; }
+    .event-links a:hover { text-decoration: underline; }
+    .events-section-title { font-size: 15px; margin: 18px 0 9px; }
+    .events-note { font-size: 11px; color: var(--text-muted); line-height: 1.6; margin-top: 14px; }
+    .events-empty { display: none; padding: 22px; text-align: center; color: var(--text-muted); border: 1px dashed var(--border); border-radius: 9px; }
+    .events-subnav { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+    .events-subnav button.active { background: var(--accent); color: #111; border-color: var(--accent); }
+    .live-games-panel { display: none; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 10px 0 18px; }
+    .live-games-panel.active { display: block; }
+    .live-games-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .live-games-head h2 { font-size: 17px; margin: 0; }
+    .live-games-controls { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .live-games-controls select { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 7px; padding: 7px; }
+    .live-board-frame { width: 100%; height: min(72vh, 650px); min-height: 430px; border: 0; border-radius: 9px; background: #262421; }
+    .live-games-note { font-size: 12px; line-height: 1.6; color: var(--text-muted); margin: 10px 0 0; }
+    .live-source-links { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+    .live-source-links a { color: var(--accent); font-size: 12px; font-weight: 700; text-decoration: none; }
+    .wcc-archive-card { background: linear-gradient(145deg, #252822, #1f1e1b); border: 1px solid #496a35; border-radius: 12px; padding: 15px; margin: 14px 0 18px; }
+    .wcc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .wcc-score-badge { background: #1b2e16; border: 1px solid #598a3e; color: #b5e58b; padding: 5px 11px; border-radius: 999px; font-weight: 800; font-size: 12.5px; }
+    .wcc-table-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; }
+    .wcc-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 540px; }
+    .wcc-table th, .wcc-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    .wcc-table th { background: #1c1b19; color: var(--text-muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; }
+    .wcc-table tr:last-child td { border-bottom: none; }
+    .wcc-table tr.decisive { background: rgba(129, 182, 76, 0.08); }
+    .live-tournaments-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; margin: 12px 0; }
+    .live-tourney-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; padding: 11px; display: flex; flex-direction: column; gap: 6px; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #81b64c; margin-right: 6px; box-shadow: 0 0 8px #81b64c; }
+    @media (max-width: 560px) { .live-board-frame { height: 560px; min-height: 400px; } }
+    .events-nav-active { background: var(--accent) !important; color: #111 !important; border-color: var(--accent) !important; }
+    @media (max-width: 560px) { .events-page { padding-left: 10px; padding-right: 10px; } .events-hero { padding: 14px; } .events-toolbar { align-items: flex-start; } }
 
-    /* ===== Play vs Bot ===== */
+    /* Play vs Bot */
     .avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: block; border: 1px solid var(--border); }
     .avatar-lg { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; border: 1px solid var(--border); }
     .elo-tag { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-left: 4px; }
@@ -794,7 +861,6 @@
     .result-title { font-size: 22px; font-weight: 800; }
     .result-sub { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
 
-    /* ===== Mobile / phone layout fixes ===== */
     body.modal-open { overflow: hidden; }
     .modal-card { max-height: 92vh; max-height: 92dvh; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
     .game-controls button { min-height: 44px; }
@@ -805,7 +871,6 @@
       .header-actions button, .header-actions select { flex: 1 1 auto; }
       #presetSelect { flex: 1 1 100%; }
     }
-    /* While playing: slim header, free the screen for the board, fit it to the viewport height */
     body.playing header { padding: 6px 12px; }
     body.playing .badge-engine { display: none; }
     body.playing .header-actions > *:not(#btnSound) { display: none; }
@@ -824,56 +889,174 @@
     @media (min-width: 861px) {
       body.playing .board-container { width: 100%; }
     }
-  
 
     /* Grandmaster Puzzles hub */
-    .puzzles-page{display:none;max-width:1120px;margin:18px auto;padding:0 14px 30px}
-    .puzzles-page.active{display:block}
-    .puzzles-hero{background:linear-gradient(135deg,#263a20,#262421 72%);border:1px solid #496a35;border-radius:12px;padding:18px;margin-bottom:14px}
-    .puzzles-hero h1{font-size:clamp(22px,4vw,30px);margin:0 0 7px}
-    .puzzles-hero p{color:#d0d0c8;font-size:13px;line-height:1.6;margin:0}
-    .puzzles-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
-    .puzzles-toolbar label{font-size:12px;font-weight:700;color:var(--text-muted)}
-    .puzzles-toolbar select{background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:7px;padding:9px;min-height:38px}
-    .puzzles-toolbar button{min-height:38px}
-    .puzzles-workspace{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:12px;align-items:start}
-    .puzzle-frame-card,.puzzle-info-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:11px;overflow:hidden}
-    .puzzle-frame-card{padding:9px}
-    .puzzle-frame-card iframe{display:block;width:100%;height:min(76vh,760px);min-height:540px;border:0;border-radius:8px;background:#222}
-    .puzzle-info-card{padding:14px}
-    .puzzle-info-card h3{font-size:15px;margin:0 0 10px}
-    .puzzle-feature{padding:9px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;margin:8px 0;font-size:12px;line-height:1.5}
-    .puzzle-info-card p{font-size:11px;line-height:1.65;color:var(--text-muted)}
-    .puzzles-nav-active{background:var(--accent)!important;color:#111!important;border-color:var(--accent)!important}
-    @media(max-width:760px){.puzzles-workspace{grid-template-columns:1fr}.puzzle-frame-card iframe{height:68vh;min-height:480px}.puzzle-info-card{order:2}}
-    @media(max-width:560px){.puzzles-page{padding-left:10px;padding-right:10px}.puzzles-hero{padding:14px}}
+    .puzzles-page { display: none; max-width: 1120px; margin: 18px auto; padding: 0 14px 30px; }
+    .puzzles-page.active { display: block; }
+    .puzzles-hero { background: linear-gradient(135deg, #263a20, #262421 72%); border: 1px solid #496a35; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    .puzzles-hero h1 { font-size: clamp(22px, 4vw, 30px); margin: 0 0 7px; }
+    .puzzles-hero p { color: #d0d0c8; font-size: 13px; line-height: 1.6; margin: 0; }
+    .puzzles-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+    .puzzles-toolbar label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .puzzles-toolbar select { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 7px; padding: 9px; min-height: 38px; }
+    .puzzles-toolbar button { min-height: 38px; }
+    .puzzles-nav-active { background: var(--accent) !important; color: #111 !important; border-color: var(--accent) !important; }
+    @media (max-width: 560px) { .puzzles-page { padding-left: 10px; padding-right: 10px; } .puzzles-hero { padding: 14px; } }
 
-  
-    .native-puzzle-layout{display:grid;grid-template-columns:minmax(280px,620px) minmax(230px,330px);gap:16px;align-items:start;max-width:1000px;margin:16px auto 30px}
-    .native-puzzle-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:14px;min-width:0}
-    .native-puzzle-top,.native-puzzle-bottom{display:flex;justify-content:space-between;gap:10px;color:var(--text-muted);font-size:13px;padding:2px 4px 10px}
-    .puzzle-board-wrapper{display:flex;align-items:stretch;gap:8px;width:100%;max-width:620px;margin:0 auto}
-    .native-puzzle-board{position:relative;flex:1 1 auto;width:100%;min-width:0;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));overflow:hidden;border-radius:7px;border:2px solid var(--border);touch-action:manipulation;user-select:none;background:var(--sq-dark);box-shadow:0 8px 24px rgba(0,0,0,.35)}
-    .puzzle-eval-bar{width:18px;min-width:18px;background:#23211e;border:1px solid var(--border);border-radius:6px;overflow:hidden;position:relative}
-    .puzzle-eval-white{position:absolute;left:0;right:0;bottom:0;height:50%;background:#f2f2f2}
-    .native-puzzle-square{border:0;border-radius:0;padding:0;min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;cursor:pointer;touch-action:manipulation;overflow:hidden}
-    .native-puzzle-square.light{background:var(--sq-light)}.native-puzzle-square.dark{background:var(--sq-dark)}
-    .native-puzzle-square.selected:after,.native-puzzle-square.last:after{content:"";position:absolute;inset:0;background:var(--sq-select);pointer-events:none}
-    .native-puzzle-square.last:after{background:var(--sq-last)}
-    .native-puzzle-square.hint-square{box-shadow:inset 0 0 0 4px rgba(80,190,70,.95)}
-    .native-puzzle-square.target:before{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(0,0,0,.24);z-index:2}
-    .native-puzzle-square.target:has(.puzzle-piece):before{width:84%;height:84%;background:transparent;border:4px solid rgba(0,0,0,.27)}
-    .puzzle-piece{width:85%;height:85%;display:block;z-index:1;pointer-events:none}
-    .puzzle-piece svg{width:100%;height:100%;display:block}
-    .puzzle-rank,.puzzle-file{position:absolute;font-style:normal;font-size:10px;font-weight:800;line-height:1;z-index:3;pointer-events:none}
-    .puzzle-rank{top:2px;left:3px}.puzzle-file{bottom:2px;right:3px}
-    .native-puzzle-square.light .puzzle-rank,.native-puzzle-square.light .puzzle-file{color:var(--sq-dark)}.native-puzzle-square.dark .puzzle-rank,.native-puzzle-square.dark .puzzle-file{color:var(--sq-light)}
-    .native-puzzle-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.native-puzzle-controls button{flex:1;min-width:100px;padding:10px 8px;font-size:13px}
-    .puzzle-feedback{margin-top:10px;padding:11px 12px;border-radius:9px;background:var(--bg-card);color:var(--text-main);font-size:14px;line-height:1.45;min-height:42px}.puzzle-feedback.good{background:#20351e;color:#b8ee9b}.puzzle-feedback.bad{background:#3b2522;color:#ffb6a9}
-    .puzzle-loading{grid-column:1/-1;display:grid;place-items:center;text-align:center;padding:45px 15px;color:#ddd;min-height:180px}.puzzle-info-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:16px}
-    @media(max-width:760px){.native-puzzle-layout{grid-template-columns:minmax(0,1fr);gap:12px;margin:12px auto}.native-puzzle-card{padding:10px}.puzzle-board-wrapper{gap:6px}.puzzle-eval-bar{width:14px;min-width:14px}.native-puzzle-controls button{min-width:85px}}
-</style>
-<style id="puzzle-analysis-actions">#puzzleAnalyzeBtn[hidden]{display:none!important}#puzzleAnalyzeBtn{border-color:var(--accent);color:#d9f4c0}</style>
+    .native-puzzle-layout { display: grid; grid-template-columns: minmax(260px, 560px) minmax(230px, 330px); gap: 16px; align-items: start; max-width: 960px; margin: 16px auto 30px; }
+    .native-puzzle-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; min-width: 0; }
+    .native-puzzle-top, .native-puzzle-bottom { display: flex; justify-content: space-between; gap: 10px; color: var(--text-muted); font-size: 13px; padding: 2px 4px 10px; }
+    .puzzle-board-wrapper { display: flex; align-items: stretch; gap: 8px; width: 100%; max-width: 560px; margin: 0 auto; }
+    .native-puzzle-board { position: relative; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 220px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); overflow: hidden; border-radius: 10px; border: 2px solid var(--border-strong); touch-action: manipulation; user-select: none; background: var(--sq-dark); box-shadow: var(--shadow-md); }
+    .puzzle-eval-bar { width: 18px; min-width: 18px; background: #23211e; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; position: relative; }
+    .puzzle-eval-white { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: #f2f2f2; }
+    .native-puzzle-square { border: 0; border-radius: 0; padding: 0; min-width: 0; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; overflow: hidden; }
+    .native-puzzle-square.light { background: var(--sq-light); }
+    .native-puzzle-square.dark { background: var(--sq-dark); }
+    .native-puzzle-square.selected::after, .native-puzzle-square.last::after { content: ""; position: absolute; inset: 0; background: var(--sq-select); pointer-events: none; }
+    .native-puzzle-square.last::after { background: var(--sq-last); }
+    .native-puzzle-square.hint-square { box-shadow: inset 0 0 0 4px rgba(80, 190, 70, 0.95); }
+    .native-puzzle-square.target::before { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(0, 0, 0, 0.24); z-index: 2; }
+    .native-puzzle-square.target:has(.puzzle-piece)::before { width: 84%; height: 84%; background: transparent; border: 4px solid rgba(0, 0, 0, 0.27); }
+    .puzzle-piece { position: relative; display: flex; align-items: center; justify-content: center; width: 85%; height: 85%; z-index: 1; pointer-events: none; }
+    .puzzle-piece svg { width: 100%; height: 100%; display: block; }
+    .puzzle-rank, .puzzle-file { position: absolute; font-style: normal; font-size: 10px; font-weight: 800; line-height: 1; z-index: 3; pointer-events: none; }
+    .puzzle-rank { top: 2px; left: 3px; }
+    .puzzle-file { bottom: 2px; right: 3px; }
+    .native-puzzle-square.light .puzzle-rank, .native-puzzle-square.light .puzzle-file { color: var(--sq-dark); }
+    .native-puzzle-square.dark .puzzle-rank, .native-puzzle-square.dark .puzzle-file { color: var(--sq-light); }
+    .native-puzzle-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .native-puzzle-controls button { flex: 1; min-width: 100px; padding: 10px 8px; font-size: 13px; }
+    .puzzle-feedback { margin-top: 10px; padding: 11px 12px; border-radius: 9px; background: var(--bg-card); color: var(--text-main); font-size: 14px; line-height: 1.45; min-height: 42px; }
+    .puzzle-feedback.good { background: #20351e; color: #b8ee9b; }
+    .puzzle-feedback.bad { background: #3b2522; color: #ffb6a9; }
+    .puzzle-loading { grid-column: 1 / -1; display: grid; place-items: center; text-align: center; padding: 45px 15px; color: #ddd; min-height: 180px; }
+    .puzzle-info-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .puzzle-info-card h3 { font-size: 15px; margin: 0 0 10px; }
+    .puzzle-feature { padding: 9px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; font-size: 12px; line-height: 1.5; }
+    .puzzle-info-card p { font-size: 11px; line-height: 1.65; color: var(--text-muted); }
+    @media (max-width: 760px) {
+      .native-puzzle-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 12px auto; }
+      .native-puzzle-card { padding: 10px; }
+      .puzzle-board-wrapper { gap: 6px; }
+      .puzzle-eval-bar { width: 14px; min-width: 14px; }
+      .native-puzzle-controls button { min-width: 85px; }
+    }
+
+    #puzzleAnalyzeBtn[hidden] { display: none !important; }
+    #puzzleAnalyzeBtn { border-color: var(--accent); color: #d9f4c0; }
+
+    /* Customize Page */
+    .customize-page { display: none; max-width: 1120px; margin: 18px auto; padding: 0 14px 36px; }
+    .customize-page.active { display: block; }
+    .customize-nav-active { background: var(--accent) !important; color: #111 !important; border-color: var(--accent) !important; }
+    .customize-hero {
+      background: linear-gradient(135deg, rgba(129, 182, 76, 0.2), rgba(31, 30, 27, 0.96) 72%);
+      border: 1px solid rgba(129, 182, 76, 0.45);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-md);
+    }
+    .customize-hero h1 { margin: 0 0 5px; font-size: clamp(21px, 3.6vw, 28px); }
+    .customize-hero p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.55; max-width: 660px; }
+    .customize-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .customize-grid { display: grid; grid-template-columns: minmax(260px, 380px) minmax(280px, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .customize-grid { grid-template-columns: 1fr; } }
+    .customize-preview-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 66px;
+    }
+    @media (max-width: 860px) { .customize-preview-card { position: static; } }
+    .customize-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .customize-preview-head h2 { margin: 0; font-size: 15px; }
+    .custom-preview-board {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-width: 220px;
+      min-height: 220px;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--border-strong);
+      background: var(--sq-dark);
+      box-shadow: var(--shadow-lg);
+    }
+    .custom-preview-board-grid {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+    }
+    .customize-preview-meta { margin-top: 10px; font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+    .customize-sections { display: flex; flex-direction: column; gap: 14px; }
+    .customize-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow-md); }
+    .customize-card h3 { margin: 0 0 4px; font-size: 15px; }
+    .customize-card .sub { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); }
+    .theme-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 9px; }
+    .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      text-align: left;
+      width: 100%;
+    }
+    .theme-option.active { border-color: var(--accent); background: rgba(129, 182, 76, 0.12); }
+    .theme-mini-pair { width: 34px; height: 34px; border-radius: 7px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .theme-option-name { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+    .theme-option-tag { font-size: 10.5px; color: var(--text-muted); }
+    .piece-set-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
+    .piece-set-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      width: 100%;
+    }
+    .piece-set-btn.active { border-color: var(--accent); background: rgba(129, 182, 76, 0.12); }
+    .piece-set-sample { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; width: 100%; }
+    .piece-set-sample span { width: 32px; height: 32px; display: inline-flex; }
+    .piece-set-sample svg { width: 100%; height: 100%; }
+    .piece-set-title { font-size: 12.5px; font-weight: 700; }
+    .toggle-list { display: flex; flex-direction: column; gap: 8px; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .toggle-row strong { display: block; font-size: 13px; }
+    .toggle-row span { font-size: 11.5px; color: var(--text-muted); }
+    .marker-style-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .marker-style-btn.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 800; }
+  </style>
 </head>
 <body>
 
@@ -891,6 +1074,7 @@
     </select>
     <button type="button" id="btnEventsPage" aria-pressed="false">♟ Events &amp; WCC</button>
     <button type="button" id="btnPuzzlesPage" aria-pressed="false">🧩 Puzzles</button>
+    <button type="button" id="btnCustomizePage" aria-pressed="false">🎨 Customize</button>
     <button type="button" id="btnPlayBot">🤖 Play</button>
     <button type="button" id="btnReset">New Board</button>
     <button type="button" id="btnFlip">Flip</button>
@@ -988,7 +1172,7 @@
     <div class="eval-chart-box">
       <div class="eval-chart-header">
         <span>Evaluation Advantage Graph (Click any move)</span>
-        <span id="chartDepthLabel">Depth 14</span>
+        <span id="chartDepthLabel">Depth 10</span>
       </div>
       <svg id="evalGraph" viewBox="0 0 400 60" preserveAspectRatio="none"></svg>
     </div>
@@ -1223,7 +1407,7 @@
     <label for="puzzleTheme">TRAINING THEME</label>
     <select id="puzzleTheme" aria-label="Puzzle theme">
       <option value="">Mixed · All themes</option>
-      <optgroup label="Game phases & endgames">
+      <optgroup label="Game phases &amp; endgames">
         <option value="opening">Opening</option>
         <option value="middlegame">Middlegame</option>
         <option value="endgame">Endgame</option>
@@ -1232,7 +1416,7 @@
         <option value="pawnEndgame">Pawn endgame</option>
         <option value="knightEndgame">Knight endgame</option>
         <option value="queenEndgame">Queen endgame</option>
-        <option value="queenRookEndgame">Queen & rook endgame</option>
+        <option value="queenRookEndgame">Queen &amp; rook endgame</option>
       </optgroup>
       <optgroup label="Tactical motifs">
         <option value="advancedPawn">Advanced pawn</option>
@@ -1250,19 +1434,6 @@
         <option value="skewer">Skewer</option>
         <option value="trappedPiece">Trapped piece</option>
       </optgroup>
-      <optgroup label="Advanced tactics">
-        <option value="attraction">Attraction</option>
-        <option value="clearance">Clearance</option>
-        <option value="collinearMove">Collinear move</option>
-        <option value="discoveredCheck">Discovered check</option>
-        <option value="defensiveMove">Defensive move</option>
-        <option value="deflection">Deflection / overload</option>
-        <option value="interference">Interference</option>
-        <option value="intermezzo">Intermezzo / zwischenzug</option>
-        <option value="quietMove">Quiet move</option>
-        <option value="xRayAttack">X-ray attack</option>
-        <option value="zugzwang">Zugzwang</option>
-      </optgroup>
       <optgroup label="Checkmates">
         <option value="mate">Checkmate</option>
         <option value="mateIn1">Mate in 1</option>
@@ -1270,49 +1441,6 @@
         <option value="mateIn3">Mate in 3</option>
         <option value="mateIn4">Mate in 4</option>
         <option value="mateIn5">Mate in 5 or more</option>
-      </optgroup>
-      <optgroup label="Named mating patterns">
-        <option value="anastasiaMate">Anastasia's mate</option>
-        <option value="arabianMate">Arabian mate</option>
-        <option value="backRankMate">Back-rank mate</option>
-        <option value="balestraMate">Balestra mate</option>
-        <option value="blindSwineMate">Blind swine mate</option>
-        <option value="bodenMate">Boden's mate</option>
-        <option value="cornerMate">Corner mate</option>
-        <option value="doubleBishopMate">Double-bishop mate</option>
-        <option value="dovetailMate">Dovetail mate</option>
-        <option value="epauletteMate">Epaulette mate</option>
-        <option value="hookMate">Hook mate</option>
-        <option value="killBoxMate">Kill-box mate</option>
-        <option value="pillsburysMate">Pillsbury's mate</option>
-        <option value="morphysMate">Morphy's mate</option>
-        <option value="operaMate">Opera mate</option>
-        <option value="swallowstailMate">Swallow's-tail mate</option>
-        <option value="triangleMate">Triangle mate</option>
-        <option value="vukovicMate">Vukovic mate</option>
-        <option value="smotheredMate">Smothered mate</option>
-      </optgroup>
-      <optgroup label="Special moves">
-        <option value="castling">Castling</option>
-        <option value="enPassant">En passant</option>
-        <option value="promotion">Promotion</option>
-        <option value="underPromotion">Underpromotion</option>
-      </optgroup>
-      <optgroup label="Puzzle goals">
-        <option value="equality">Find equality / save the draw</option>
-        <option value="advantage">Find an advantage</option>
-        <option value="crushing">Find a crushing continuation</option>
-      </optgroup>
-      <optgroup label="Puzzle length">
-        <option value="oneMove">One-move puzzle</option>
-        <option value="short">Short puzzle</option>
-        <option value="long">Long puzzle</option>
-        <option value="veryLong">Very long puzzle</option>
-      </optgroup>
-      <optgroup label="Game origin">
-        <option value="master">Master games</option>
-        <option value="masterVsMaster">Master vs Master</option>
-        <option value="superGM">Super GM games</option>
       </optgroup>
     </select>
     <button type="button" class="primary" id="reloadPuzzleFrame">↻ New puzzle</button>
@@ -1322,7 +1450,7 @@
     <div class="native-puzzle-card">
       <div class="native-puzzle-top"><span id="puzzleSideLabel">Loading puzzle…</span><span id="puzzleRating">—</span></div>
       <div class="puzzle-board-wrapper">
-        <div class="puzzle-eval-bar" aria-hidden="true"><div class="puzzle-eval-white"></div><span> </span></div>
+        <div class="puzzle-eval-bar" aria-hidden="true"><div class="puzzle-eval-white"></div></div>
         <div id="nativePuzzleBoard" class="native-puzzle-board" aria-label="Interactive chess puzzle board"></div>
       </div>
       <div class="native-puzzle-bottom"><span id="puzzleTurnLabel">Please wait</span><span id="puzzleProgress"></span></div>
@@ -1339,9 +1467,79 @@
       <div class="puzzle-feature">♟ <strong>Large puzzle pool</strong><br>Fresh puzzles from the Lichess puzzle API.</div>
       <div class="puzzle-feature">🎯 <strong>Choose your theme</strong><br>Forks, pins, mating patterns, endgames and more.</div>
       <div class="puzzle-feature">💡 <strong>Hints &amp; feedback</strong><br>Get a hint, try a move, and review the solution.</div>
-      <p>Moves are checked on this page using Grandmaster Studio's chess rules. No Lichess page or external tab is opened when you play.</p>
+      <p>Moves are checked on this page using Grandmaster Studio's chess rules.</p>
       <p id="puzzleSourceNote">Puzzle positions and solutions are supplied by Lichess.</p>
     </aside>
+  </div>
+</section>
+
+<section class="customize-page" id="customizePage" aria-label="Customize board and pieces">
+  <div class="customize-hero">
+    <div>
+      <h1>🎨 Customize Board &amp; Pieces</h1>
+      <p>Personalize your board squares, piece artwork, coordinate labels, and move markers. Changes apply immediately across Analysis, Bot games, and Puzzles.</p>
+    </div>
+    <div class="customize-hero-actions">
+      <button type="button" id="btnResetCustomize">↺ Reset Defaults</button>
+      <button type="button" class="primary" id="btnBackFromCustomize">← Back to Analysis</button>
+    </div>
+  </div>
+
+  <div class="customize-grid">
+    <div class="customize-preview-card">
+      <div class="customize-preview-head">
+        <h2>Live Studio Preview</h2>
+        <span class="source-pill" id="customPreviewBadge">Tournament Green · Staunton</span>
+      </div>
+      <div class="custom-preview-board" id="customPreviewBoard">
+        <div class="custom-preview-board-grid" id="customPreviewBoardGrid"></div>
+      </div>
+      <div class="customize-preview-meta">
+        <div><strong>Board Theme:</strong> <span id="customActiveThemeLabel">Tournament Green</span></div>
+        <div><strong>Piece Set:</strong> <span id="customActivePieceLabel">Classic Staunton</span></div>
+        <div style="margin-top:4px">Preferences are saved automatically in your browser.</div>
+      </div>
+    </div>
+
+    <div class="customize-sections">
+      <div class="customize-card">
+        <h3>Board Color Theme</h3>
+        <p class="sub">Choose light and dark square colors for all boards.</p>
+        <div class="theme-swatches" id="themeSwatches"></div>
+      </div>
+
+      <div class="customize-card">
+        <h3>Piece Set</h3>
+        <p class="sub">Switch piece styling across the analysis board, puzzle board, and promotions.</p>
+        <div class="piece-set-grid" id="pieceSetGrid"></div>
+      </div>
+
+      <div class="customize-card">
+        <h3>Board Display &amp; Move Markers</h3>
+        <p class="sub">Fine-tune board labels, highlights, and legal move indicators.</p>
+        <div class="toggle-list">
+          <div class="toggle-row">
+            <div>
+              <strong>Board Coordinates (a–h, 1–8)</strong>
+              <span>Show rank and file labels along the edges of the board</span>
+            </div>
+            <button type="button" id="toggleCoordsBtn" class="btn-mini primary">Shown</button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <strong>Last Move Highlight</strong>
+              <span>Highlight origin and destination squares of the previous move</span>
+            </div>
+            <button type="button" id="toggleLastMoveBtn" class="btn-mini primary">Shown</button>
+          </div>
+        </div>
+        <div class="marker-style-row" role="group" aria-label="Legal move marker style">
+          <button type="button" class="btn-mini marker-style-btn active" data-marker="classic">Classic Dots</button>
+          <button type="button" class="btn-mini marker-style-btn" data-marker="glow">Accent Glow</button>
+          <button type="button" class="btn-mini marker-style-btn" data-marker="minimal">Minimal</button>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -1350,9 +1548,6 @@
 <div class="modal-backdrop" id="gameSetupModal"><div class="modal-card" id="gameSetupCard"></div></div>
 <div class="modal-backdrop" id="gameResultModal"><div class="modal-card" id="gameResultCard"></div></div>
 
-<!-- =========================================================
-     CORE CHESS RULES, FEN / SAN / UCI CONVERTERS & FALLBACK
-     ========================================================= -->
 <script id="chessCoreScript">
 (function (global) {
   "use strict";
@@ -1726,9 +1921,6 @@
     return null;
   }
 
-  /* =========================================================
-     OFFLINE FALLBACK ENGINE (ONLY USED IF ALL CDNs & CLOUD FAIL)
-     ========================================================= */
   const PST_MG = {
     P: [
        0,  0,  0,  0,  0,  0,  0,  0,
@@ -1792,108 +1984,33 @@
     ]
   };
 
-  const PIECE_INDEX = { wP: 0, wN: 1, wB: 2, wR: 3, wQ: 4, wK: 5, bP: 6, bN: 7, bB: 8, bR: 9, bQ: 10, bK: 11 };
-  const ZOBRIST_PIECES = new Int32Array(12 * 64);
-  const ZOBRIST_CASTLE = new Int32Array(16);
-  const ZOBRIST_EP = new Int32Array(65);
-  let seed = 1070372;
-  function rand32() {
-    seed ^= seed << 13;
-    seed ^= seed >>> 17;
-    seed ^= seed << 5;
-    return seed | 0;
-  }
-  for (let i = 0; i < ZOBRIST_PIECES.length; i++) ZOBRIST_PIECES[i] = rand32();
-  for (let i = 0; i < 16; i++) ZOBRIST_CASTLE[i] = rand32();
-  for (let i = 0; i < 65; i++) ZOBRIST_EP[i] = rand32();
-  const ZOBRIST_TURN = rand32();
-
-  function boardHash(state) {
-    let h = state.turn === "b" ? ZOBRIST_TURN : 0;
-    const b = state.board;
-    for (let sq = 0; sq < 64; sq++) {
-      const p = b[sq];
-      if (p) h ^= ZOBRIST_PIECES[PIECE_INDEX[p] * 64 + sq];
-    }
-    const cMask = (state.castling.wK ? 1 : 0) | (state.castling.wQ ? 2 : 0) | (state.castling.bK ? 4 : 0) | (state.castling.bQ ? 8 : 0);
-    h ^= ZOBRIST_CASTLE[cMask];
-    h ^= ZOBRIST_EP[state.ep >= 0 ? state.ep : 64];
-    return h;
-  }
-
-  const TT = new Map();
-
   function evaluateStatic(state) {
     let score = 0;
-    let wBishops = 0, bBishops = 0;
     for (let sq = 0; sq < 64; sq++) {
       const p = state.board[sq];
       if (!p) continue;
       const isW = p[0] === "w";
       const type = p[1];
       const pstIdx = isW ? sq : (7 - Math.floor(sq / 8)) * 8 + (sq % 8);
-      const baseMat = PIECE_VAL[type.toLowerCase()] || 0;
-      const pstBonus = Math.round((PST_MG[type]?.[pstIdx] || 0) * 0.45);
-      const val = baseMat + pstBonus;
-      if (isW) {
-        score += val;
-        if (type === "B") wBishops++;
-      } else {
-        score -= val;
-        if (type === "B") bBishops++;
-      }
+      const val = (PIECE_VAL[type.toLowerCase()] || 0) + Math.round((PST_MG[type]?.[pstIdx] || 0) * 0.45);
+      score += isW ? val : -val;
     }
-    if (wBishops >= 2) score += 20;
-    if (bBishops >= 2) score -= 20;
     return state.turn === "w" ? score : -score;
   }
 
-  function quiescence(state, alpha, beta, qDepth = 0) {
-    const standPat = evaluateStatic(state);
-    if (standPat >= beta) return beta;
-    if (standPat > alpha) alpha = standPat;
-    if (qDepth >= 4) return alpha;
-
-    const legal = generateLegalMoves(state).filter(m => m.capture || m.promo);
-    for (let i = 0; i < legal.length; i++) {
-      const ns = makeMove(state, legal[i]);
-      const score = -quiescence(ns, -beta, -alpha, qDepth + 1);
-      if (score >= beta) return beta;
-      if (score > alpha) alpha = score;
-    }
-    return alpha;
-  }
-
   function alphaBeta(state, depth, alpha, beta, ply) {
-    const hash = boardHash(state);
-    const ttEntry = TT.get(hash);
-    if (ttEntry && ttEntry.depth >= depth) {
-      if (ttEntry.flag === 0) return ttEntry.score;
-      if (ttEntry.flag === 1 && ttEntry.score > alpha) alpha = ttEntry.score;
-      else if (ttEntry.flag === 2 && ttEntry.score < beta) beta = ttEntry.score;
-      if (alpha >= beta) return ttEntry.score;
-    }
-
     const legal = generateLegalMoves(state);
     if (legal.length === 0) return inCheck(state, state.turn) ? -19000 + ply : 0;
-    if (depth <= 0) return quiescence(state, alpha, beta, 0);
+    if (depth <= 0) return evaluateStatic(state);
 
     let bestScore = -Infinity;
-    let bestMove = legal[0];
-    const alphaOrig = alpha;
-
     for (let i = 0; i < legal.length; i++) {
-      const m = legal[i];
-      const ns = makeMove(state, m);
+      const ns = makeMove(state, legal[i]);
       const score = -alphaBeta(ns, depth - 1, -beta, -alpha, ply + 1);
-      if (score > bestScore) { bestScore = score; bestMove = m; }
+      if (score > bestScore) bestScore = score;
       if (score > alpha) alpha = score;
       if (alpha >= beta) break;
     }
-
-    if (TT.size > 80000) TT.clear();
-    const flag = bestScore <= alphaOrig ? 2 : (bestScore >= beta ? 1 : 0);
-    TT.set(hash, { depth, score: bestScore, flag, bestMove });
     return bestScore;
   }
 
@@ -1952,10 +2069,281 @@
 })(typeof self !== "undefined" ? self : window);
 </script>
 
-<!-- =========================================================
-     MAIN APPLICATION: VERIFIED STOCKFISH NNUE WASM + LICHESS CLOUD
-     ========================================================= -->
-<script>
+<script id="customizeThemeScript">
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "gmStudioCustomizationV1";
+
+  const BOARD_THEMES = [
+    { id: "green", name: "Tournament Green", tag: "Classic", light: "#ebecd0", dark: "#739552" },
+    { id: "walnut", name: "Classic Walnut", tag: "Wood", light: "#f0d9b5", dark: "#b58863" },
+    { id: "ice", name: "Tournament Ice", tag: "Cool", light: "#dee3e6", dark: "#8ca2ad" },
+    { id: "obsidian", name: "Obsidian Slate", tag: "Dark", light: "#4a525d", dark: "#23282e" },
+    { id: "coral", name: "Coral & Cream", tag: "Warm", light: "#fae6cf", dark: "#d46a55" },
+    { id: "emerald", name: "Emerald Marble", tag: "Rich", light: "#e5f0e6", dark: "#3d7a5a" },
+    { id: "amethyst", name: "Midnight Amethyst", tag: "Royal", light: "#e6dff2", dark: "#6b5499" },
+    { id: "sand", name: "Sand & Espresso", tag: "Warm", light: "#f3e5c8", dark: "#7c5839" }
+  ];
+
+  const STAUNTON_BASE = {
+    wK: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
+    wQ: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
+    wR: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
+    wB: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
+    wN: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#fff"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#fff"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#000"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#000"/></g></svg>`,
+    wP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+    bK: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#1e1e1e" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#1e1e1e"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9" stroke="#ececec"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#ececec"/></g></svg>`,
+    bQ: `<svg viewBox="0 0 45 45"><g fill="#1e1e1e" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 0 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 0 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 0 0 0 22 0M10.5 37.5a35 35 0 0 0 24 0" fill="none" stroke="#ececec"/></g></svg>`,
+    bR: `<svg viewBox="0 0 45 45"><g fill="#1e1e1e" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#ececec" stroke-width="1" stroke-linejoin="miter"/></g></svg>`,
+    bB: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#1e1e1e" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#ececec" stroke-linejoin="miter"/></g></svg>`,
+    bN: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#1e1e1e"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#1e1e1e"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#ececec" stroke="#ececec"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#ececec" stroke="#ececec"/></g></svg>`,
+    bP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#1e1e1e" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`
+  };
+
+  function buildStylizedSet(wFill, wStroke, bFill, bStroke, accentRing = "") {
+    const out = {};
+    for (const key of Object.keys(STAUNTON_BASE)) {
+      const isW = key[0] === "w";
+      const fill = isW ? wFill : bFill;
+      const stroke = isW ? wStroke : bStroke;
+      let svg = STAUNTON_BASE[key]
+        .replace(/fill="#fff"/gi, `fill="${fill}"`)
+        .replace(/fill="#1e1e1e"/gi, `fill="${fill}"`)
+        .replace(/stroke="#000"/gi, `stroke="${stroke}"`)
+        .replace(/stroke="#ececec"/gi, `stroke="${isW ? stroke : fill}"`);
+      if (accentRing) {
+        svg = svg.replace(/<\/svg>$/, `<circle cx="22.5" cy="40.5" r="2.2" fill="${accentRing}" stroke="none"/></svg>`);
+      }
+      out[key] = svg;
+    }
+    return out;
+  }
+
+  const PIECE_SETS = [
+    { id: "staunton", name: "Classic Staunton", pieces: STAUNTON_BASE },
+    { id: "neo", name: "Neo Ivory & Slate", pieces: buildStylizedSet("#fffef7", "#2b303a", "#2e3542", "#0f131a") },
+    { id: "royal", name: "Royal Gold & Ebony", pieces: buildStylizedSet("#ffe58f", "#5c3b09", "#1d1a1f", "#e0b148", "#f5c542") },
+    { id: "cyber", name: "Neon Cyber", pieces: buildStylizedSet("#e6fffb", "#008f82", "#161b2e", "#38bdf8", "#2dd4bf") },
+    { id: "sandstone", name: "Warm Sandstone", pieces: buildStylizedSet("#fdf3e3", "#543822", "#5c3c24", "#241509") }
+  ];
+
+  const DEFAULT_PREFS = {
+    themeId: "green",
+    pieceSetId: "staunton",
+    showCoords: true,
+    showLastMove: true,
+    markerStyle: "classic"
+  };
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_PREFS };
+      return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+    } catch (_) {
+      return { ...DEFAULT_PREFS };
+    }
+  }
+
+  function savePrefs(prefs) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    } catch (_) {}
+  }
+
+  let prefs = loadPrefs();
+  window.GM_STAUNTON_BASE = STAUNTON_BASE;
+  window.GM_PIECE_SVG = STAUNTON_BASE;
+
+  function applyCustomization(shouldRedraw = true) {
+    const theme = BOARD_THEMES.find(t => t.id === prefs.themeId) || BOARD_THEMES[0];
+    const pSet = PIECE_SETS.find(p => p.id === prefs.pieceSetId) || PIECE_SETS[0];
+
+    document.documentElement.style.setProperty("--sq-light", theme.light);
+    document.documentElement.style.setProperty("--sq-dark", theme.dark);
+    window.GM_PIECE_SVG = pSet.pieces;
+
+    document.body.classList.toggle("hide-coords", !prefs.showCoords);
+    document.body.classList.toggle("hide-last-move", !prefs.showLastMove);
+    document.body.classList.remove("marker-glow", "marker-minimal");
+    if (prefs.markerStyle === "glow") document.body.classList.add("marker-glow");
+    if (prefs.markerStyle === "minimal") document.body.classList.add("marker-minimal");
+
+    updateCustomizeControlsUI(theme, pSet);
+
+    if (shouldRedraw) {
+      if (typeof window.GM_RedrawAllBoards === "function") {
+        window.GM_RedrawAllBoards();
+      }
+    }
+  }
+
+  function updateCustomizeControlsUI(theme, pSet) {
+    document.querySelectorAll("#themeSwatches .theme-option").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.themeId === theme.id);
+    });
+    document.querySelectorAll("#pieceSetGrid .piece-set-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.pieceSetId === pSet.id);
+    });
+    const coordsBtn = document.getElementById("toggleCoordsBtn");
+    if (coordsBtn) {
+      coordsBtn.textContent = prefs.showCoords ? "Shown" : "Hidden";
+      coordsBtn.classList.toggle("primary", prefs.showCoords);
+    }
+    const lastMoveBtn = document.getElementById("toggleLastMoveBtn");
+    if (lastMoveBtn) {
+      lastMoveBtn.textContent = prefs.showLastMove ? "Shown" : "Hidden";
+      lastMoveBtn.classList.toggle("primary", prefs.showLastMove);
+    }
+    document.querySelectorAll(".marker-style-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.marker === prefs.markerStyle);
+    });
+
+    const badge = document.getElementById("customPreviewBadge");
+    const themeLbl = document.getElementById("customActiveThemeLabel");
+    const pieceLbl = document.getElementById("customActivePieceLabel");
+    if (badge) badge.textContent = `${theme.name} · ${pSet.name}`;
+    if (themeLbl) themeLbl.textContent = theme.name;
+    if (pieceLbl) pieceLbl.textContent = pSet.name;
+  }
+
+  function renderPreviewBoard() {
+    const grid = document.getElementById("customPreviewBoardGrid");
+    if (!grid) return;
+    const pieces = window.GM_PIECE_SVG || STAUNTON_BASE;
+    const sampleMap = {
+      0: "bR", 4: "bK", 20: "wP", 27: "wN", 28: "wB", 36: "bN", 52: "wP", 60: "wK", 63: "wR"
+    };
+    grid.innerHTML = "";
+    for (let sq = 0; sq < 64; sq++) {
+      const r = Math.floor(sq / 8), c = sq % 8;
+      const cell = document.createElement("div");
+      cell.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
+      if (sq === 20 || sq === 28) cell.classList.add("last-move");
+      if (sq === 27) cell.classList.add("selected");
+
+      if (c === 0) {
+        const rk = document.createElement("span");
+        rk.className = "coord-rank";
+        rk.textContent = String(8 - r);
+        cell.appendChild(rk);
+      }
+      if (r === 7) {
+        const fl = document.createElement("span");
+        fl.className = "coord-file";
+        fl.textContent = "abcdefgh"[c];
+        cell.appendChild(fl);
+      }
+      if (sampleMap[sq]) {
+        const pw = document.createElement("div");
+        pw.className = "piece";
+        pw.innerHTML = pieces[sampleMap[sq]] || "";
+        cell.appendChild(pw);
+      } else if (sq === 18 || sq === 35) {
+        const dot = document.createElement("div");
+        dot.className = "legal-dot";
+        cell.appendChild(dot);
+      }
+      grid.appendChild(cell);
+    }
+  }
+
+  function initCustomizeUI() {
+    const swatchesEl = document.getElementById("themeSwatches");
+    if (swatchesEl) {
+      swatchesEl.innerHTML = "";
+      BOARD_THEMES.forEach(t => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "theme-option" + (t.id === prefs.themeId ? " active" : "");
+        btn.dataset.themeId = t.id;
+        btn.innerHTML = `
+          <span class="theme-mini-pair">
+            <span style="background:${t.light}"></span>
+            <span style="background:${t.dark}"></span>
+            <span style="background:${t.dark}"></span>
+            <span style="background:${t.light}"></span>
+          </span>
+          <span>
+            <span class="theme-option-name">${t.name}</span><br>
+            <span class="theme-option-tag">${t.tag}</span>
+          </span>
+        `;
+        btn.addEventListener("click", () => {
+          prefs.themeId = t.id;
+          savePrefs(prefs);
+          applyCustomization(true);
+        });
+        swatchesEl.appendChild(btn);
+      });
+    }
+
+    const pieceGrid = document.getElementById("pieceSetGrid");
+    if (pieceGrid) {
+      pieceGrid.innerHTML = "";
+      PIECE_SETS.forEach(ps => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "piece-set-btn" + (ps.id === prefs.pieceSetId ? " active" : "");
+        btn.dataset.pieceSetId = ps.id;
+        btn.innerHTML = `
+          <div class="piece-set-sample">
+            <span>${ps.pieces.wN}</span>
+            <span>${ps.pieces.wQ}</span>
+            <span>${ps.pieces.bN}</span>
+          </div>
+          <span class="piece-set-title">${ps.name}</span>
+        `;
+        btn.addEventListener("click", () => {
+          prefs.pieceSetId = ps.id;
+          savePrefs(prefs);
+          applyCustomization(true);
+        });
+        pieceGrid.appendChild(btn);
+      });
+    }
+
+    document.getElementById("toggleCoordsBtn")?.addEventListener("click", () => {
+      prefs.showCoords = !prefs.showCoords;
+      savePrefs(prefs);
+      applyCustomization(true);
+    });
+
+    document.getElementById("toggleLastMoveBtn")?.addEventListener("click", () => {
+      prefs.showLastMove = !prefs.showLastMove;
+      savePrefs(prefs);
+      applyCustomization(true);
+    });
+
+    document.querySelectorAll(".marker-style-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        prefs.markerStyle = btn.dataset.marker || "classic";
+        savePrefs(prefs);
+        applyCustomization(true);
+      });
+    });
+
+    document.getElementById("btnResetCustomize")?.addEventListener("click", () => {
+      prefs = { ...DEFAULT_PREFS };
+      savePrefs(prefs);
+      applyCustomization(true);
+    });
+
+    applyCustomization(false);
+    renderPreviewBoard();
+  }
+
+  window.GM_RenderCustomPreview = renderPreviewBoard;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initCustomizeUI);
+  } else {
+    initCustomizeUI();
+  }
+})();
+</script>
+
+<script id="mainAppScript">
 (function () {
   "use strict";
 
@@ -1978,181 +2366,6 @@
     analyzeFallbackMultiPV
   } = window.ChessCore;
 
-  /* =========================================================
-     1. EMBEDDED STAUNTON SVG PIECES
-     ========================================================= */
-  const PIECE_SVG = {
-    wK: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
-    wQ: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
-    wR: `<svg viewBox="0 0 45 45"><g fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
-    wB: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
-    wN: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#fff"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#fff"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#000"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#000"/></g></svg>`,
-    wP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-    bK: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#1e1e1e" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#1e1e1e"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9" stroke="#ececec"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#ececec"/></g></svg>`,
-    bQ: `<svg viewBox="0 0 45 45"><g fill="#1e1e1e" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 0 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 0 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 0 0 0 22 0M10.5 37.5a35 35 0 0 0 24 0" fill="none" stroke="#ececec"/></g></svg>`,
-    bR: `<svg viewBox="0 0 45 45"><g fill="#1e1e1e" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#ececec" stroke-width="1" stroke-linejoin="miter"/></g></svg>`,
-    bB: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#1e1e1e" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#ececec" stroke-linejoin="miter"/></g></svg>`,
-    bN: `<svg viewBox="0 0 45 45"><g fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" fill="#1e1e1e"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" fill="#1e1e1e"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" fill="#ececec" stroke="#ececec"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" fill="#ececec" stroke="#ececec"/></g></svg>`,
-    bP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#1e1e1e" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>`
-  };
-  window.GM_PIECE_SVG = PIECE_SVG;
-
-  /* =========================================================
-     2. ECO OPENING BOOK (95+ Verified Opening Theory Lines)
-     ========================================================= */
-  const ECO_BOOK = [
-    { eco: "A00", name: "King's Pawn / Irregular Opening", moves: ["e4"] },
-    { eco: "A00", name: "Queen's Pawn Opening", moves: ["d4"] },
-    { eco: "A04", name: "Réti Opening", moves: ["Nf3"] },
-    { eco: "A05", name: "Réti Opening: King's Indian Attack Setup", moves: ["Nf3","Nf6"] },
-    { eco: "A06", name: "Réti Opening", moves: ["Nf3","d5"] },
-    { eco: "A07", name: "King's Indian Attack", moves: ["Nf3","d5","g3"] },
-    { eco: "A09", name: "Réti Gambit", moves: ["Nf3","d5","c4"] },
-    { eco: "A10", name: "English Opening", moves: ["c4"] },
-    { eco: "A15", name: "English: Anglo-Indian Defense", moves: ["c4","Nf6"] },
-    { eco: "A20", name: "English: Reversed Sicilian", moves: ["c4","e5"] },
-    { eco: "A25", name: "English: Closed System", moves: ["c4","e5","Nc3","Nc6"] },
-    { eco: "A30", name: "English: Symmetrical Defense", moves: ["c4","c5"] },
-    { eco: "A40", name: "Queen's Pawn: English Defense", moves: ["d4","e6","c4","b6"] },
-    { eco: "A43", name: "Old Benoni Defense", moves: ["d4","c5","d5"] },
-    { eco: "A45", name: "Trompowsky Attack", moves: ["d4","Nf6","Bg5"] },
-    { eco: "A46", name: "Torre Attack", moves: ["d4","Nf6","Nf3","e6","Bg5"] },
-    { eco: "A47", name: "Queen's Indian Setup", moves: ["d4","Nf6","Nf3","b6"] },
-    { eco: "A48", name: "London / East Indian Defense", moves: ["d4","Nf6","Nf3","g6"] },
-    { eco: "A50", name: "Indian Defense", moves: ["d4","Nf6","c4"] },
-    { eco: "A52", name: "Budapest Gambit", moves: ["d4","Nf6","c4","e5"] },
-    { eco: "A57", name: "Benko Gambit", moves: ["d4","Nf6","c4","c5","d5","b5"] },
-    { eco: "A80", name: "Dutch Defense", moves: ["d4","f5"] },
-    { eco: "A84", name: "Dutch: Stonewall Setup", moves: ["d4","f5","c4","e6","Nc3"] },
-    { eco: "B00", name: "Nimzowitsch Defense", moves: ["e4","Nc6"] },
-    { eco: "B01", name: "Scandinavian Defense", moves: ["e4","d5"] },
-    { eco: "B02", name: "Alekhine's Defense", moves: ["e4","Nf6"] },
-    { eco: "B06", name: "Modern Defense", moves: ["e4","g6"] },
-    { eco: "B07", name: "Pirc Defense", moves: ["e4","d6","d4","Nf6","Nc3","g6"] },
-    { eco: "B10", name: "Caro-Kann Defense", moves: ["e4","c6"] },
-    { eco: "B12", name: "Caro-Kann: Advance Variation", moves: ["e4","c6","d4","d5","e5"] },
-    { eco: "B13", name: "Caro-Kann: Exchange Variation", moves: ["e4","c6","d4","d5","exd5","cxd5"] },
-    { eco: "B14", name: "Caro-Kann: Panov Attack", moves: ["e4","c6","d4","d5","exd5","cxd5","c4"] },
-    { eco: "B15", name: "Caro-Kann: Main Line", moves: ["e4","c6","d4","d5","Nc3"] },
-    { eco: "B18", name: "Caro-Kann: Classical Variation", moves: ["e4","c6","d4","d5","Nc3","dxe4","Nxe4","Bf5"] },
-    { eco: "B20", name: "Sicilian Defense", moves: ["e4","c5"] },
-    { eco: "B22", name: "Sicilian: Alapin Variation", moves: ["e4","c5","c3"] },
-    { eco: "B23", name: "Sicilian: Closed Variation", moves: ["e4","c5","Nc3"] },
-    { eco: "B27", name: "Sicilian: Hyperaccelerated Dragon", moves: ["e4","c5","Nf3","g6"] },
-    { eco: "B30", name: "Sicilian: Rossolimo Attack", moves: ["e4","c5","Nf3","Nc6","Bb5"] },
-    { eco: "B33", name: "Sicilian: Sveshnikov Variation", moves: ["e4","c5","Nf3","Nc6","d4","cxd4","Nxd4","Nf6","Nc3","e5"] },
-    { eco: "B40", name: "Sicilian: French / Paulsen Setup", moves: ["e4","c5","Nf3","e6"] },
-    { eco: "B42", name: "Sicilian: Kan Variation", moves: ["e4","c5","Nf3","e6","d4","cxd4","Nxd4","a6"] },
-    { eco: "B50", name: "Sicilian: Open / Boleslavsky Setup", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4"] },
-    { eco: "B54", name: "Sicilian: Dragon / Classical Setup", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3"] },
-    { eco: "B70", name: "Sicilian: Dragon Variation", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","g6"] },
-    { eco: "B76", name: "Sicilian Dragon: Yugoslav Attack", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","g6","Be3","Bg7","f3","O-O","Qd2"] },
-    { eco: "B80", name: "Sicilian: Scheveningen Variation", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","e6"] },
-    { eco: "B90", name: "Sicilian: Najdorf Variation", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6"] },
-    { eco: "B92", name: "Sicilian Najdorf: Opocensky / Be2", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6","Be2"] },
-    { eco: "B96", name: "Sicilian Najdorf: Bg5 Setup", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6","Bg5"] },
-    { eco: "C00", name: "French Defense", moves: ["e4","e6"] },
-    { eco: "C01", name: "French: Exchange Variation", moves: ["e4","e6","d4","d5","exd5","exd5"] },
-    { eco: "C02", name: "French: Advance Variation", moves: ["e4","e6","d4","d5","e5"] },
-    { eco: "C03", name: "French: Tarrasch Variation", moves: ["e4","e6","d4","d5","Nd2"] },
-    { eco: "C11", name: "French: Classical Variation", moves: ["e4","e6","d4","d5","Nc3","Nf6"] },
-    { eco: "C15", name: "French: Winawer Variation", moves: ["e4","e6","d4","d5","Nc3","Bb4"] },
-    { eco: "C20", name: "King's Pawn Game", moves: ["e4","e5"] },
-    { eco: "C21", name: "Center Game / Danish Gambit", moves: ["e4","e5","d4","exd4","c3"] },
-    { eco: "C23", name: "Bishop's Opening", moves: ["e4","e5","Bc4"] },
-    { eco: "C25", name: "Vienna Game", moves: ["e4","e5","Nc3"] },
-    { eco: "C26", name: "Vienna: Falkbeer / Max Lange Setup", moves: ["e4","e5","Nc3","Nf6"] },
-    { eco: "C30", name: "King's Gambit", moves: ["e4","e5","f4"] },
-    { eco: "C40", name: "King's Knight Opening", moves: ["e4","e5","Nf3"] },
-    { eco: "C41", name: "Philidor Defense", moves: ["e4","e5","Nf3","d6"] },
-    { eco: "C42", name: "Petrov's Defense", moves: ["e4","e5","Nf3","Nf6"] },
-    { eco: "C44", name: "Scotch Game", moves: ["e4","e5","Nf3","Nc6","d4","exd4","Nxd4"] },
-    { eco: "C45", name: "Scotch Game: Classical", moves: ["e4","e5","Nf3","Nc6","d4","exd4","Nxd4","Nf6"] },
-    { eco: "C46", name: "Three Knights Opening", moves: ["e4","e5","Nf3","Nc6","Nc3"] },
-    { eco: "C47", name: "Four Knights Game", moves: ["e4","e5","Nf3","Nc6","Nc3","Nf6"] },
-    { eco: "C50", name: "Italian Game", moves: ["e4","e5","Nf3","Nc6","Bc4"] },
-    { eco: "C51", name: "Evans Gambit", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","b4"] },
-    { eco: "C53", name: "Giuoco Piano", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","c3"] },
-    { eco: "C55", name: "Two Knights Defense", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6"] },
-    { eco: "C57", name: "Two Knights: Fried Liver / Traxler Line", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6","Ng5"] },
-    { eco: "C60", name: "Ruy Lopez", moves: ["e4","e5","Nf3","Nc6","Bb5"] },
-    { eco: "C63", name: "Ruy Lopez: Schliemann Defense", moves: ["e4","e5","Nf3","Nc6","Bb5","f5"] },
-    { eco: "C65", name: "Ruy Lopez: Berlin Defense", moves: ["e4","e5","Nf3","Nc6","Bb5","Nf6"] },
-    { eco: "C67", name: "Ruy Lopez: Berlin / Rio de Janeiro", moves: ["e4","e5","Nf3","Nc6","Bb5","Nf6","O-O","Nxe4"] },
-    { eco: "C68", name: "Ruy Lopez: Exchange Variation", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Bxc6"] },
-    { eco: "C70", name: "Ruy Lopez: Morphy Defense", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4"] },
-    { eco: "C77", name: "Ruy Lopez: Morphy / Anderssen", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6"] },
-    { eco: "C78", name: "Ruy Lopez: Morphy Main Line", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O"] },
-    { eco: "C84", name: "Ruy Lopez: Closed Defense", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7"] },
-    { eco: "C88", name: "Ruy Lopez: Anti-Marshall / Marshall Setup", moves: ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7","Re1","b5","Bb3","O-O"] },
-    { eco: "D00", name: "Queen's Pawn Game", moves: ["d4","d5"] },
-    { eco: "D02", name: "London System", moves: ["d4","d5","Nf3","Nf6","Bf4"] },
-    { eco: "D03", name: "Torre Attack: Tartakower / Main", moves: ["d4","d5","Nf3","Nf6","Bg5"] },
-    { eco: "D06", name: "Queen's Gambit", moves: ["d4","d5","c4"] },
-    { eco: "D10", name: "Slav Defense", moves: ["d4","d5","c4","c6"] },
-    { eco: "D15", name: "Slav Defense: Three Knights", moves: ["d4","d5","c4","c6","Nc3","Nf6"] },
-    { eco: "D20", name: "Queen's Gambit Accepted", moves: ["d4","d5","c4","dxc4"] },
-    { eco: "D30", name: "Queen's Gambit Declined", moves: ["d4","d5","c4","e6"] },
-    { eco: "D37", name: "Queen's Gambit Declined: Classical", moves: ["d4","d5","c4","e6","Nc3","Nf6","Nf3"] },
-    { eco: "D53", name: "Queen's Gambit Declined: Bg5", moves: ["d4","d5","c4","e6","Nc3","Nf6","Bg5"] },
-    { eco: "D70", name: "Neo-Grünfeld Defense", moves: ["d4","Nf6","c4","g6","g3"] },
-    { eco: "D80", name: "Grünfeld Defense", moves: ["d4","Nf6","c4","g6","Nc3","d5"] },
-    { eco: "D85", name: "Grünfeld: Exchange Variation", moves: ["d4","Nf6","c4","g6","Nc3","d5","cxd5","Nxd5","e4"] },
-    { eco: "E12", name: "Queen's Indian Defense", moves: ["d4","Nf6","c4","e6","Nf3","b6"] },
-    { eco: "E15", name: "Queen's Indian: Fianchetto", moves: ["d4","Nf6","c4","e6","Nf3","b6","g3"] },
-    { eco: "E20", name: "Nimzo-Indian Defense", moves: ["d4","Nf6","c4","e6","Nc3","Bb4"] },
-    { eco: "E32", name: "Nimzo-Indian: Classical Variation", moves: ["d4","Nf6","c4","e6","Nc3","Bb4","Qc2"] },
-    { eco: "E46", name: "Nimzo-Indian: Reshevsky / Rubinstein", moves: ["d4","Nf6","c4","e6","Nc3","Bb4","e3"] },
-    { eco: "E60", name: "King's Indian Defense", moves: ["d4","Nf6","c4","g6"] },
-    { eco: "E61", name: "King's Indian: Nc3 Setup", moves: ["d4","Nf6","c4","g6","Nc3"] },
-    { eco: "E62", name: "King's Indian: Fianchetto Variation", moves: ["d4","Nf6","c4","g6","Nc3","Bg7","Nf3","d6","g3"] },
-    { eco: "E80", name: "King's Indian: Sämisch Variation", moves: ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","f3"] },
-    { eco: "E92", name: "King's Indian: Classical Variation", moves: ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3","O-O","Be2"] },
-    { eco: "E97", name: "King's Indian: Mar del Plata", moves: ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3","O-O","Be2","e5","O-O","Nc6"] }
-  ];
-
-  function lookupOpening(sanHistory) {
-    let matched = { eco: "A00", name: "Starting Position", isBook: false };
-    if (sanHistory.length === 0) return matched;
-
-    let bestLen = 0;
-    for (const entry of ECO_BOOK) {
-      if (entry.moves.length <= sanHistory.length) {
-        let ok = true;
-        for (let i = 0; i < entry.moves.length; i++) {
-          if (entry.moves[i] !== sanHistory[i]) { ok = false; break; }
-        }
-        if (ok && entry.moves.length >= bestLen) {
-          bestLen = entry.moves.length;
-          matched = {
-            eco: entry.eco,
-            name: entry.name,
-            isBook: sanHistory.length === entry.moves.length
-          };
-        }
-      }
-    }
-
-    if (!matched.isBook) {
-      for (const entry of ECO_BOOK) {
-        if (sanHistory.length < entry.moves.length) {
-          let ok = true;
-          for (let i = 0; i < sanHistory.length; i++) {
-            if (entry.moves[i] !== sanHistory[i]) { ok = false; break; }
-          }
-          if (ok) {
-            matched = { eco: entry.eco, name: entry.name, isBook: true };
-            break;
-          }
-        }
-      }
-    }
-    return matched;
-  }
-
-  /* =========================================================
-     3. VERIFIED STOCKFISH NNUE / WASM LOADER + LICHESS CLOUD
-     ========================================================= */
   const CLOUD_CACHE = new Map();
   const SF_CACHE = new Map();
 
@@ -2167,18 +2380,15 @@
       this._bestMoveHandler = null;
       this._searchId = 0;
       this._cur = null;
+      this.bootError = "";
     }
 
     async bootRealStockfish() {
       if (this.ready) return true;
-
-      // Run the matching Stockfish Lite Single assets from this same GitHub Pages site.
-      // Keep stockfish-19-lite-single.js and stockfish-19-lite-single.wasm beside index.html.
       this.bootError = "";
       let worker = null;
       try {
         worker = new Worker("./stockfish-19-lite-single.js");
-
         const booted = await new Promise((resolve) => {
           let gotUciOk = false;
           let settled = false;
@@ -2190,11 +2400,11 @@
             resolve(value);
           };
           const timeout = setTimeout(() => {
-            finish(false, "Local Stockfish did not answer the UCI handshake within 20 seconds. Check that both matching engine files are deployed beside index.html.");
+            finish(false, "Local Stockfish did not answer the UCI handshake within 20 seconds.");
           }, 20000);
 
           worker.onerror = (event) => {
-            const detail = event && event.message ? event.message : "The local Stockfish worker could not load. Check the JS/WASM filenames and GitHub Pages deployment.";
+            const detail = event && event.message ? event.message : "Could not load local Stockfish worker.";
             finish(false, detail);
           };
           worker.onmessageerror = () => finish(false, "Local Stockfish worker message decoding failed.");
@@ -2208,8 +2418,6 @@
               finish(true);
             }
           };
-
-          // Stockfish's worker queues this until its message handler is initialized.
           worker.postMessage("uci");
         });
 
@@ -2223,7 +2431,6 @@
         this.worker = worker;
         this.ready = true;
         this.engineLabel = "Stockfish 19 Lite NNUE • Local";
-        this.engineThreads = 1;
         this._attachRuntimeListeners();
         this.worker.postMessage("setoption name Hash value 32");
         this.worker.postMessage("setoption name MultiPV value 1");
@@ -2272,9 +2479,6 @@
       });
     }
 
-    // Only interrupts a *live* (navigation) search. Background searches
-    // (game review / move classification) are never cut short, so they can
-    // no longer return shallow, half-finished evaluations.
     _requestStop() {
       const cur = this._cur;
       if (this.ready && this.worker && cur && !cur.background && !cur.stopped) {
@@ -2298,7 +2502,7 @@
       return this.queue;
     }
 
-    analyzeState(state, { depth = 18, multipv = 1, onProgress = null, background = false } = {}) {
+    analyzeState(state, { depth = 10, multipv = 1, onProgress = null, background = false } = {}) {
       const fen = stateToFen(state);
       const mpv = Math.max(1, Math.min(3, multipv));
       const cacheKey = `${fen}|d${depth}|mpv${mpv}`;
@@ -2317,16 +2521,13 @@
         return sign * (cp ?? 0);
       };
 
-      // Live requests supersede each other; background requests never do.
       const reqSearchId = background ? this._searchId : ++this._searchId;
       this._requestStop();
-
       const legalCount = generateLegalMoves(state).length;
       const expectedPvs = Math.max(1, Math.min(mpv, legalCount));
 
       this.queue = this.queue.then(async () => {
         if (!this.ready) return null;
-        // A superseded live request is dropped (never replaced by a weak fallback).
         if (!background && reqSearchId !== this._searchId) return null;
 
         return new Promise((resolve) => {
@@ -2369,7 +2570,6 @@
             };
           };
 
-          // Emergency watchdog for a stalled worker only.
           const safetyTimer = setTimeout(() => {
             if (this._bestMoveHandler) this.worker.postMessage("stop");
           }, 600000);
@@ -2393,13 +2593,10 @@
             let whiteWdl = prev.whiteWdl;
             if (wdlMatch) {
               const w = Number(wdlMatch[1]), d = Number(wdlMatch[2]), l = Number(wdlMatch[3]);
-              // Stockfish reports WDL from the side to move; convert to White's view.
               whiteWdl = state.turn === "w" ? [w, d, l] : [l, d, w];
             }
             pvMap.set(pvIdx, { whiteCp, pvUci, whiteWdl });
 
-            // Report progress only once every requested line has been refreshed at
-            // this depth, so the 3 lines and the bar always belong together.
             const now = performance.now();
             if (onProgress && reachedDepth >= 5 && pvIdx === expectedPvs && pvMap.size >= expectedPvs &&
                 (now - lastProgressAt >= 650 || reachedDepth > lastProgressDepth)) {
@@ -2413,7 +2610,6 @@
             clearTimeout(safetyTimer);
             const finalRes = buildResultSnapshot(bestMoveUci);
             finalRes.interrupted = cur.stopped;
-            // Only a search that really reached the requested depth is cached.
             if (!cur.stopped && finalRes.lines.length > 0 && reachedDepth >= depth) {
               if (SF_CACHE.size > 5000) SF_CACHE.clear();
               SF_CACHE.set(cacheKey, finalRes);
@@ -2434,78 +2630,12 @@
 
   const sfEngine = new RealStockfishEngine();
 
-  async function queryLichessCloud(state, multiPv = 3) {
-    const fen = stateToFen(state);
-    if (CLOUD_CACHE.has(fen)) return CLOUD_CACHE.get(fen);
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1600);
-    try {
-      const url = `https://lichess.org/api/cloud-eval?fen=${encodeURIComponent(fen)}&multiPv=${multiPv}&variant=standard`;
-      const res = await fetch(url, {
-        headers: { Accept: "application/json" },
-        signal: controller.signal
-      });
-      clearTimeout(timer);
-
-      if (res.status === 404) {
-        CLOUD_CACHE.set(fen, null);
-        return null;
-      }
-      if (!res.ok) return null;
-
-      const data = await res.json();
-      const turnSign = state.turn === "w" ? 1 : -1;
-
-      const lines = (data.pvs || []).map((pv) => {
-        let whiteCp = 0;
-        if (typeof pv.mate === "number") {
-          const mSign = pv.mate >= 0 ? 1 : -1;
-          whiteCp = mSign * (20000 - Math.min(99, Math.abs(pv.mate)) * 100);
-        } else {
-          whiteCp = typeof pv.cp === "number" ? pv.cp : 0;
-        }
-        const pvUci = (pv.moves || "").trim().split(/\s+/).filter(Boolean);
-        const moveObj = pvUci[0] ? uciToMove(state, pvUci[0]) : null;
-        const rawScore = turnSign * whiteCp;
-        return {
-          move: moveObj,
-          uci: pvUci[0] || "",
-          pvUci,
-          san: uciLineToSanText(state, pvUci, 6),
-          rawScore,
-          whiteCp
-        };
-      }).filter(l => l.move);
-
-      if (lines.length === 0) {
-        CLOUD_CACHE.set(fen, null);
-        return null;
-      }
-
-      const depthVal = data.depth || 36;
-      const parsed = {
-        source: `Lichess Cloud • Depth ${depthVal}`,
-        depth: depthVal,
-        whiteEval: lines[0].whiteCp,
-        bestMove: lines[0].move,
-        lines
-      };
-      if (CLOUD_CACHE.size > 5000) CLOUD_CACHE.clear();
-      CLOUD_CACHE.set(fen, parsed);
-      return parsed;
-    } catch (_) {
-      clearTimeout(timer);
-      return null;
-    }
-  }
-
   function getSelectedTargetDepth() {
     const sel = document.getElementById("depthSelect");
     return sel ? parseInt(sel.value, 10) || 10 : 10;
   }
 
-  async function evaluateHybridPosition(state, { useCloud = false, depth = null, multipv = 1, onProgress = null, background = false } = {}) {
+  async function evaluateHybridPosition(state, { depth = null, multipv = 1, onProgress = null, background = false } = {}) {
     const targetDepth = depth || getSelectedTargetDepth();
     const legal = generateLegalMoves(state);
     if (legal.length === 0) {
@@ -2514,8 +2644,6 @@
       return { source: "Game Over", depth: 0, whiteEval, bestMove: null, lines: [] };
     }
 
-    // Local Stockfish is the single source of truth for evaluations,
-    // best-move suggestions, the evaluation bar and move classifications.
     if (sfEngine.ready) {
       const sfRes = await sfEngine.analyzeState(state, {
         depth: targetDepth,
@@ -2523,19 +2651,8 @@
         onProgress,
         background
       });
-      // Superseded live request: report it as stale instead of silently
-      // substituting the weak depth-3 JS fallback engine.
       if (sfRes === null) return { source: "Superseded", depth: 0, whiteEval: 0, whiteWdl: null, bestMove: null, lines: [], stale: true };
       if (sfRes.lines.length > 0) return sfRes;
-    }
-
-    // Cloud is deliberately opt-in and never mixed into a local-engine review.
-    if (useCloud) {
-      const cloudRes = await queryLichessCloud(state, Math.max(1, multipv));
-      if (cloudRes) {
-        if (onProgress) onProgress(cloudRes);
-        return cloudRes;
-      }
     }
 
     const fallback = analyzeFallbackMultiPV(state, 3);
@@ -2543,9 +2660,6 @@
     return fallback;
   }
 
-  /* =========================================================
-     4. EXPECTED POINTS / WIN% & CHESS.COM-STYLE CLASSIFICATION
-     ========================================================= */
   function cpToWinPercent(whiteCp) {
     const clamped = Math.max(-1000, Math.min(1000, whiteCp));
     return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
@@ -2590,7 +2704,6 @@
       ? Math.max(0, bestRaw - secondBestRaw)
       : 0;
 
-    // Guarantee 0 win loss when move matches engine's #1 choice or is within 5cp
     const effectiveWinLoss = isBest ? 0 : (Number.isFinite(cpDiffFromBest) && cpDiffFromBest <= 5 ? 0 : winLoss);
     const moveAcc = effectiveWinLoss === 0
       ? 100
@@ -2612,9 +2725,6 @@
     return { label: "Blunder", badge: "??", cls: "c-blunder", acc: moveAcc };
   }
 
-  /* =========================================================
-     5. APPLICATION STATE, BOARD, EVALUATION BAR & GRAPH
-     ========================================================= */
   let mainStates = [createInitialState()];
   let mainMoves = [];
   let states = [createInitialState()];
@@ -2629,9 +2739,6 @@
   let reviewRunning = false;
   let silentNav = false;
 
-  /* =========================================================
-     SOUND EFFECTS (Web Audio, synthesized - no audio files needed)
-     ========================================================= */
   const SoundFX = (() => {
     let ctx = null, master = null, noiseBuf = null;
     let enabled = true;
@@ -2665,7 +2772,6 @@
       return g;
     }
 
-    // Wooden "tock": a filtered noise click plus a short low thump.
     function tock(t, o = {}) {
       const { freq = 1500, q = 1.1, vol = 0.8, thump = 160, dur = 0.08 } = o;
       const n = ctx.createBufferSource();
@@ -2754,10 +2860,6 @@
   ["pointerdown", "keydown"].forEach(ev =>
     document.addEventListener(ev, () => SoundFX.unlock(), { passive: true }));
 
-  /* =========================================================
-     PLAY VS BOT (Ahmed ~1100)
-     ========================================================= */
-  // Temporary placeholder avatar (inline SVG). Replace `avatar` with any image URL later.
   const AHMED_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
     "<rect width='100' height='100' fill='#3b6e8f'/>" +
@@ -2765,12 +2867,8 @@
     "<path d='M21 48 Q23 17 50 17 Q77 17 79 48 Q66 33 50 33 Q34 33 21 48Z' fill='#2b1d14'/>" +
     "<circle cx='40' cy='53' r='3.4' fill='#222'/><circle cx='60' cy='53' r='3.4' fill='#222'/>" +
     "<path d='M39 67 Q50 77 61 67' stroke='#7a3b2a' stroke-width='3' fill='none' stroke-linecap='round'/>" +
-    "<path d='M39 62 Q50 57 61 62' stroke='#2b1d14' stroke-width='4' fill='none' stroke-linecap='round'/>" +
     "</svg>");
 
-  // Each bot is just a config. depth = search depth, multipv = candidate moves,
-  // temperature = how much worse-than-best moves are tolerated (cp),
-  // blunderChance = chance of deliberately picking a clearly weaker move.
   const BOTS = [
     {
       id: "ahmed", name: "Ahmed", elo: 1100, avatar: AHMED_AVATAR,
@@ -2833,7 +2931,6 @@
       }
     }
     stop() { if (this.ready && this._onBest) this.worker.postMessage("stop"); }
-    // Searches are queued so a cancelled search can never leak into the next one.
     search(fen, { depth = 3, multipv = 4 } = {}) {
       this._q = this._q.then(() => new Promise((resolve) => {
         if (!this.ready) { resolve(null); return; }
@@ -2864,8 +2961,6 @@
     }
   }
 
-  // Picks a human-like move from the engine's candidate list (scores are from
-  // the side-to-move's point of view).
   function pickBotMove(res, cfg) {
     const lines = res.lines;
     if (!lines.length) return res.best;
@@ -2921,7 +3016,7 @@
       closeModal("gameSetupModal");
       showToast(`Loading ${bot.name}…`);
       const ok = await this.engine.boot();
-      if (!ok) { showToast("Couldn't load Stockfish for the bot. Check the engine files."); return; }
+      if (!ok) { showToast("Couldn't load Stockfish for the bot."); return; }
 
       sfEngine.stopCurrent();
       const tc = TIME_CONTROLS.find(t => t.key === this.setup.time) || TIME_CONTROLS[0];
@@ -2943,7 +3038,6 @@
       flipped = this.userColor === "b";
       document.body.classList.add("playing");
       window.scrollTo(0, 0);
-      requestAnimationFrame(() => window.scrollTo(0, 0));
       drawArrow(-1, -1);
       updateSummaryAndAccuracy();
       goToPly(0);
@@ -2955,7 +3049,6 @@
       if (states[0].turn !== this.userColor) this.botMove();
     },
 
-    // Stops everything without a result screen (used by New Board / new game / PGN load).
     abort() {
       const wasActive = this.active;
       this.token++;
@@ -3118,7 +3211,6 @@
 
     resign() {
       if (!this.active || this.over) return;
-      if (!confirm("Resign this game?")) return;
       this.finish({ winner: this.userColor === "w" ? "b" : "w", reason: "Resignation" });
     },
 
@@ -3132,7 +3224,6 @@
       const res = await this.engine.search(stateToFen(states[n]), { depth: 4, multipv: 1 });
       if (myToken !== this.token || !this.active || this.over) return;
       this.offering = false;
-      // line score is from the user's view (user is to move); bot accepts if it is not better.
       const botEval = res && res.lines[0] ? -res.lines[0].score : 0;
       if (botEval <= 30) {
         this.finish({ winner: null, reason: "Draw agreed" });
@@ -3157,10 +3248,6 @@
       if (!end.winner) { title = "Draw"; icon = "🤝"; }
       else if (userWon) { title = "You won!"; icon = "🏆"; }
       else { title = `${this.bot.name} won`; icon = "😅"; }
-      let sub = end.reason;
-      if (end.reason === "Timeout") sub = userWon ? `${this.bot.name} ran out of time` : "You ran out of time";
-      if (end.reason === "Resignation") sub = userWon ? `${this.bot.name} resigned` : "You resigned";
-      if (end.reason === "Checkmate") sub = "Checkmate";
 
       renderBoard();
       updateSummaryAndAccuracy();
@@ -3173,7 +3260,7 @@
           <img class="avatar-lg" alt="${this.bot.name}" src="${this.bot.avatar}">
           <div>
             <div class="result-title">${icon} ${title}</div>
-            <div class="result-sub">${sub} • vs ${this.bot.name} (${this.bot.elo})</div>
+            <div class="result-sub">${end.reason} • vs ${this.bot.name} (${this.bot.elo})</div>
           </div>
         </div>
         <div class="modal-actions">
@@ -3229,7 +3316,7 @@
     openModal("gameSetupModal");
   }
 
-
+  const boardContainer = document.getElementById("boardContainer");
   const boardGrid = document.getElementById("boardGrid");
   const arrowLayer = document.getElementById("arrowLayer");
   const promoOverlay = document.getElementById("promoOverlay");
@@ -3252,19 +3339,10 @@
     return (pawns > 0 ? "+" : "") + pawns.toFixed(1);
   }
 
-  // Bar position follows Stockfish's centipawn score through a moderate
-  // logistic curve (+1.0 ~ 59%, +3.0 ~ 80%, +5.0 ~ 93%) so ordinary
-  // advantages are not drawn as near-wins. Stockfish's WDL output is kept
-  // for the tooltip only, because its raw win odds are far more extreme.
-  function evalToBarPercent(whiteCp, whiteWdl) {
-    if (Math.abs(whiteCp) >= 18000) return whiteCp > 0 ? 100 : 0;
-    return cpToWinPercent(whiteCp);
-  }
-
   function updateEvalBar(whiteCp, whiteWdl = null) {
     const safeCp = Number.isFinite(whiteCp) ? whiteCp : 0;
     const isMate = Math.abs(safeCp) >= 18000;
-    const raw = evalToBarPercent(safeCp, whiteWdl);
+    const raw = isMate ? (safeCp > 0 ? 100 : 0) : cpToWinPercent(safeCp);
     const winPct = isMate ? raw : Math.max(1.5, Math.min(98.5, raw));
     const bar = document.getElementById("evalBar");
     const fill = document.getElementById("evalFill");
@@ -3278,7 +3356,6 @@
     } else {
       bar.title = `Evaluation ${txt} (White perspective)`;
     }
-    fill.setAttribute("aria-label", `White expected score ${winPct.toFixed(1)} percent`);
     const topEl = document.getElementById("evalTop");
     const botEl = document.getElementById("evalBottom");
     if (!flipped) {
@@ -3325,9 +3402,7 @@
       return;
     }
 
-    const pts = [];
-    pts.push({ x: 0, y: MID - ((cpToWinPercent(22) - 50) / 50) * (MID - 3) });
-
+    const pts = [{ x: 0, y: MID - ((cpToWinPercent(22) - 50) / 50) * (MID - 3) }];
     for (let i = 0; i < n; i++) {
       const x = ((i + 1) / n) * W;
       const wp = cpToWinPercent(movesHistory[i].evalWhite ?? 0);
@@ -3357,8 +3432,7 @@
     if (movesHistory.length === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const targetPly = Math.round(ratio * movesHistory.length);
-    goToPly(targetPly);
+    goToPly(Math.round(ratio * movesHistory.length));
   });
 
   function renderBoard() {
@@ -3366,7 +3440,12 @@
     const lastRecord = currentPly > 0 ? movesHistory[currentPly - 1] : null;
     const lastMove = lastRecord?.move || null;
     const checkKingSq = inCheck(st, st.turn) ? findKing(st.board, st.turn) : -1;
+    const pieceMap = window.GM_PIECE_SVG || window.GM_STAUNTON_BASE || {};
+    const rect = boardContainer.getBoundingClientRect();
+    const sqPx = rect.width > 0 ? Math.max(24, Math.floor(rect.width / 8)) : 0;
 
+    boardGrid.style.gridTemplateColumns = "repeat(8, minmax(0, 1fr))";
+    boardGrid.style.gridTemplateRows = "repeat(8, minmax(0, 1fr))";
     boardGrid.innerHTML = "";
 
     for (let visualIdx = 0; visualIdx < 64; visualIdx++) {
@@ -3378,6 +3457,10 @@
       const sqDiv = document.createElement("div");
       const isLight = (r + c) % 2 === 0;
       sqDiv.className = "square " + (isLight ? "light" : "dark");
+      if (sqPx > 0) {
+        sqDiv.style.width = sqPx + "px";
+        sqDiv.style.height = sqPx + "px";
+      }
 
       if (lastMove && (sq === lastMove.from || sq === lastMove.to)) sqDiv.classList.add("last-move");
       if (sq === selectedSq) sqDiv.classList.add("selected");
@@ -3386,7 +3469,7 @@
       if (vc === 0) {
         const rk = document.createElement("span");
         rk.className = "coord-rank";
-        rk.textContent = 8 - r;
+        rk.textContent = String(8 - r);
         sqDiv.appendChild(rk);
       }
       if (vr === 7) {
@@ -3400,7 +3483,12 @@
       if (piece) {
         const pWrap = document.createElement("div");
         pWrap.className = "piece";
-        pWrap.innerHTML = PIECE_SVG[piece];
+        if (sqPx > 0) {
+          const pSize = Math.max(18, Math.round(sqPx * 0.85));
+          pWrap.style.width = pSize + "px";
+          pWrap.style.height = pSize + "px";
+        }
+        pWrap.innerHTML = pieceMap[piece] || "";
         sqDiv.appendChild(pWrap);
       }
 
@@ -3463,12 +3551,13 @@
 
   function openPromotionDialog(promoMoves) {
     const color = states[currentPly].turn;
+    const pieceMap = window.GM_PIECE_SVG || window.GM_STAUNTON_BASE || {};
     promoOverlay.innerHTML = "";
     for (const m of promoMoves) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "promo-btn";
-      btn.innerHTML = PIECE_SVG[color + m.promo];
+      btn.innerHTML = pieceMap[color + m.promo] || "";
       btn.onclick = () => {
         promoOverlay.classList.remove("open");
         executeUserBoardMove(m);
@@ -3501,17 +3590,14 @@
     const san = moveToSan(stBefore, move, allLegal);
     const stAfter = makeMove(stBefore, move);
 
-    const sanSeq = [...movesHistory.map(m => m.san), san];
-    const opening = lookupOpening(sanSeq);
-
     const moveRecord = {
       san,
       move,
-      evalWhite: opening.isBook ? 22 : (currentPly > 0 ? movesHistory[currentPly - 1].evalWhite : 22),
-      classInfo: opening.isBook ? { label: "Book", badge: "📖", cls: "c-book", acc: 100 } : null,
-      bestMove: opening.isBook ? move : null,
+      evalWhite: currentPly > 0 ? movesHistory[currentPly - 1].evalWhite : 22,
+      classInfo: null,
+      bestMove: null,
       lines: [],
-      source: opening.isBook ? "ECO Theory Book" : "Analyzing..."
+      source: Game.active ? "" : "Analyzing..."
     };
 
     states.push(stAfter);
@@ -3521,17 +3607,14 @@
     const newPly = states.length - 1;
     goToPly(newPly);
 
-    if (!opening.isBook && !Game.active) {
+    if (!Game.active) {
       const targetDepth = getSelectedTargetDepth();
       const beforeAnalysis = await evaluateHybridPosition(stBefore, {
-        useCloud: false,
         depth: targetDepth,
         multipv: 2,
         background: true
       });
-
       const afterAnalysis = await evaluateHybridPosition(stAfter, {
-        useCloud: false,
         depth: targetDepth,
         multipv: 3,
         background: true,
@@ -3552,9 +3635,7 @@
         l.move && l.move.from === move.from && l.move.to === move.to && (l.move.promo || "") === (move.promo || "")
       );
       const isEngineBest = bestMove && move.from === bestMove.from && move.to === bestMove.to && (move.promo || "") === (bestMove.promo || "");
-      const consistentAfterWhite = isEngineBest
-        ? beforeAnalysis.whiteEval
-        : afterAnalysis.whiteEval;
+      const consistentAfterWhite = isEngineBest ? beforeAnalysis.whiteEval : afterAnalysis.whiteEval;
 
       moveRecord.evalWhite = afterAnalysis.whiteEval;
       moveRecord.evalWdl = afterAnalysis.whiteWdl;
@@ -3630,12 +3711,6 @@
       }
       list.appendChild(row);
     }
-
-    const activeEl = list.querySelector(".move-cell.active");
-    if (activeEl) {
-      const topPos = activeEl.offsetTop - list.offsetTop - list.clientHeight / 2 + activeEl.clientHeight / 2;
-      list.scrollTop = Math.max(0, topPos);
-    }
   }
 
   function renderMultiPvLines(lines) {
@@ -3646,9 +3721,7 @@
       if (line && line.move) {
         scoreEl.textContent = formatEval(line.whiteCp);
         movesEl.textContent = line.san || moveToUci(line.move);
-        if (idx === 0) {
-          drawArrow(line.move.from, line.move.to, "rgba(129, 182, 76, 0.88)");
-        }
+        if (idx === 0) drawArrow(line.move.from, line.move.to, "rgba(129, 182, 76, 0.88)");
       } else {
         scoreEl.textContent = "—";
         movesEl.textContent = idx === 0 ? "Terminal position" : "—";
@@ -3671,7 +3744,6 @@
       if (!res.ok) return null;
       const data = await res.json();
       MASTERS_DB_CACHE.set(fen, data);
-      if (MASTERS_DB_CACHE.size > 500) MASTERS_DB_CACHE.delete(MASTERS_DB_CACHE.keys().next().value);
       return data;
     } catch (_) {
       return null;
@@ -3688,7 +3760,7 @@
     movesBox.replaceChildren();
     gamesBox.replaceChildren();
     if (!data) {
-      status.textContent = "Masters database is temporarily unavailable. Local opening recognition and Stockfish still work.";
+      status.textContent = "Masters database is temporarily unavailable.";
       return;
     }
     const opening = data.opening;
@@ -3697,19 +3769,15 @@
       if (opening.eco) document.getElementById("openingEco").textContent = opening.eco;
     }
     const total = (data.white || 0) + (data.draws || 0) + (data.black || 0);
-    status.textContent = `${opening?.name ? opening.name + " · " : ""}${total.toLocaleString()} master games in this position (2200+ rated master-game database).`;
+    status.textContent = `${opening?.name ? opening.name + " · " : ""}${total.toLocaleString()} master games in this position.`;
     const moves = Array.isArray(data.moves) ? data.moves : [];
-    if (!moves.length) {
-      const empty = document.createElement("div"); empty.className = "db-muted"; empty.textContent = "No master-game continuations were found for this exact position."; movesBox.appendChild(empty);
-    } else {
-      moves.slice(0, 12).forEach(m => {
-        const item = document.createElement("div"); item.className = "db-move";
-        const san = document.createElement("strong"); san.textContent = m.san || m.uci || "Move";
-        const count = document.createElement("span");
-        count.textContent = `${((m.white || 0)+(m.draws || 0)+(m.black || 0)).toLocaleString()} games`;
-        item.append(san, count); movesBox.appendChild(item);
-      });
-    }
+    moves.slice(0, 12).forEach(m => {
+      const item = document.createElement("div"); item.className = "db-move";
+      const san = document.createElement("strong"); san.textContent = m.san || m.uci || "Move";
+      const count = document.createElement("span");
+      count.textContent = `${((m.white || 0) + (m.draws || 0) + (m.black || 0)).toLocaleString()} games`;
+      item.append(san, count); movesBox.appendChild(item);
+    });
     const games = Array.isArray(data.topGames) ? data.topGames : [];
     games.slice(0, 5).forEach(g => {
       if (!g.id) return;
@@ -3758,26 +3826,8 @@
       const profile = document.createElement("a"); profile.href = `https://lichess.org/@/${encodeURIComponent(user.username || username)}`; profile.target = "_blank"; profile.rel = "noopener noreferrer"; profile.textContent = "Open Lichess profile";
       card.append(name, info, profile); result.appendChild(card);
     } catch (err) {
-      result.textContent = `${err.message || "Could not load this player."} The board, Stockfish and Masters database remain available.`;
+      result.textContent = err.message || "Could not load this player.";
     }
-  }
-
-  async function enrichBookFlagsWithMasters(bookFlags, total) {
-    // Only treat early opening moves (first 16 plies / 8 full moves) with >= 10 master games as Book
-    const limit = Math.min(total, 16);
-    for (let start = 0; start < limit; start += 3) {
-      const indices = [start, start + 1, start + 2].filter(i => i < limit && !bookFlags[i]);
-      const results = await Promise.all(indices.map(i => fetchMastersPosition(stateToFen(states[i]))));
-      indices.forEach((i, j) => {
-        const data = results[j];
-        if (!data || !Array.isArray(data.moves)) return;
-        const playedUci = moveToUci(movesHistory[i].move);
-        const found = data.moves.find(m => m.uci === playedUci);
-        const gamesCount = found ? ((found.white || 0) + (found.draws || 0) + (found.black || 0)) : 0;
-        if (gamesCount >= 10) bookFlags[i] = true;
-      });
-    }
-    return bookFlags;
   }
 
   function goToPly(ply) {
@@ -3793,10 +3843,6 @@
     legalTargets = [];
     promoOverlay.classList.remove("open");
 
-    const sanSeq = movesHistory.slice(0, currentPly).map(m => m.san);
-    const opening = lookupOpening(sanSeq);
-    document.getElementById("openingName").textContent = opening.name;
-    document.getElementById("openingEco").textContent = opening.eco;
     if (!Game.active) refreshMastersDatabase(states[currentPly]);
 
     const modeBadge = document.getElementById("lineModeBadge");
@@ -3844,12 +3890,8 @@
     if (haveFullLines) {
       renderMultiPvLines(rec.lines);
       sourceBadge.textContent = rec.source || sourceBadge.textContent;
-    } else if (Game.active || reviewRunning || (rec && rec.source === "Analyzing...")) {
-      // A background search owns the engine right now; don't fight it.
-      if (rec && rec.lines && rec.lines.length) renderMultiPvLines(rec.lines);
-    } else {
+    } else if (!Game.active && !reviewRunning && (!rec || rec.source !== "Analyzing...")) {
       evaluateHybridPosition(stNow, {
-        useCloud: false,
         depth: targetDepth,
         multipv: 3,
         onProgress: (prog) => {
@@ -3860,8 +3902,7 @@
           renderMultiPvLines(prog.lines);
         }
       }).then((res) => {
-        if (myNavToken !== navToken) return;
-        if (res.stale || res.interrupted) return;
+        if (myNavToken !== navToken || res.stale || res.interrupted) return;
         const useLive = !rec || res.depth >= (rec.evalDepth || 0);
         if (rec) {
           rec.lines = res.lines;
@@ -3871,9 +3912,7 @@
             rec.evalWdl = res.whiteWdl;
             rec.evalDepth = res.depth;
           }
-          if (!rec.source || rec.source === "Analyzing..." || rec.source === "ECO Theory Book") {
-            rec.source = res.source;
-          }
+          if (!rec.source || rec.source === "Analyzing...") rec.source = res.source;
         }
         if (useLive) updateEvalBar(res.whiteEval, res.whiteWdl);
         if (rec && useLive) renderEvalGraph();
@@ -3914,9 +3953,6 @@
     document.getElementById("topAcc").textContent = "Accuracy: " + (flipped ? wAcc : bAcc);
   }
 
-  /* =========================================================
-     6. PGN PARSER & FULL-GAME CLOUD + STOCKFISH NNUE REVIEW
-     ========================================================= */
   function loadPgnText(pgn) {
     Game.abort();
     Game.clearNames();
@@ -3960,79 +3996,22 @@
   async function runFullGameReview() {
     if (Game.active) { showToast("Finish the game first."); return; }
     if (reviewRunning) return;
+    if (movesHistory.length === 0) { showToast("Make moves or load a PGN first!"); return; }
     reviewRunning = true;
-    try {
-      await runFullGameReviewInner();
-    } finally {
-      reviewRunning = false;
-      const b = document.getElementById("btnAnalyze");
-      if (b) b.disabled = false;
-    }
-  }
-
-  async function runFullGameReviewInner() {
-    if (movesHistory.length === 0) {
-      showToast("Make moves or load a PGN first!");
-      return;
-    }
     const btn = document.getElementById("btnAnalyze");
     const status = document.getElementById("engineStatus");
     btn.disabled = true;
-    const t0 = performance.now();
     const reviewDepth = getSelectedTargetDepth();
 
-    await sfEngine.newGame();
-
-    const total = movesHistory.length;
-    const bookFlags = movesHistory.map((_, i) => {
-      const sanSeq = movesHistory.slice(0, i + 1).map(m => m.san);
-      return lookupOpening(sanSeq).isBook;
-    });
-    status.textContent = "Checking opening theory in the Masters database…";
-    await enrichBookFlagsWithMasters(bookFlags, total);
-
-    let firstNonBook = 0;
-    while (firstNonBook < total && bookFlags[firstNonBook]) {
-      movesHistory[firstNonBook].evalWhite = 22;
-      movesHistory[firstNonBook].bestMove = movesHistory[firstNonBook].move;
-      movesHistory[firstNonBook].source = "ECO Theory Book";
-      movesHistory[firstNonBook].classInfo = { label: "Book", badge: "📖", cls: "c-book", acc: 100 };
-      firstNonBook++;
-    }
-
-    if (firstNonBook < total) {
-      let prevAnalysis = await evaluateHybridPosition(states[firstNonBook], {
-        useCloud: false,
-        depth: reviewDepth,
-        multipv: 2,
-        background: true
-      });
-
-      for (let i = firstNonBook; i < total; i++) {
-        status.textContent = `Reviewing ${i + 1}/${total} (d${reviewDepth})...`;
+    try {
+      await sfEngine.newGame();
+      let prevAnalysis = await evaluateHybridPosition(states[0], { depth: reviewDepth, multipv: 2, background: true });
+      for (let i = 0; i < movesHistory.length; i++) {
+        status.textContent = `Reviewing ${i + 1}/${movesHistory.length} (d${reviewDepth})...`;
         const stBefore = states[i];
         const stAfter = states[i + 1];
         const move = movesHistory[i].move;
-
-        let afterAnalysis = await evaluateHybridPosition(stAfter, {
-          useCloud: false,
-          depth: reviewDepth,
-          multipv: 2,
-          background: true
-        });
-
-        if (bookFlags[i]) {
-          movesHistory[i].evalWhite = afterAnalysis.whiteEval;
-          movesHistory[i].evalWdl = afterAnalysis.whiteWdl;
-          movesHistory[i].evalDepth = afterAnalysis.depth;
-          movesHistory[i].linesDepth = afterAnalysis.depth;
-          movesHistory[i].classInfo = { label: "Book", badge: "📖", cls: "c-book", acc: 100 };
-          movesHistory[i].bestMove = move;
-          movesHistory[i].lines = afterAnalysis.lines;
-          movesHistory[i].source = "Masters Opening Database";
-          prevAnalysis = afterAnalysis;
-          continue;
-        }
+        const afterAnalysis = await evaluateHybridPosition(stAfter, { depth: reviewDepth, multipv: 2, background: true });
 
         const bestMove = prevAnalysis.lines[0]?.move || prevAnalysis.bestMove;
         const bestLine = prevAnalysis.lines[0];
@@ -4041,11 +4020,16 @@
           l.move && l.move.from === move.from && l.move.to === move.to && (l.move.promo || "") === (move.promo || "")
         );
         const isEngineBest = bestMove && move.from === bestMove.from && move.to === bestMove.to && (move.promo || "") === (bestMove.promo || "");
-        const consistentAfterWhite = isEngineBest
-          ? prevAnalysis.whiteEval
-          : afterAnalysis.whiteEval;
+        const consistentAfterWhite = isEngineBest ? prevAnalysis.whiteEval : afterAnalysis.whiteEval;
 
-        const classInfo = classifyMoveStrict({
+        movesHistory[i].evalWhite = afterAnalysis.whiteEval;
+        movesHistory[i].evalWdl = afterAnalysis.whiteWdl;
+        movesHistory[i].evalDepth = afterAnalysis.depth;
+        movesHistory[i].linesDepth = afterAnalysis.depth;
+        movesHistory[i].bestMove = bestMove;
+        movesHistory[i].lines = afterAnalysis.lines;
+        movesHistory[i].source = afterAnalysis.source;
+        movesHistory[i].classInfo = classifyMoveStrict({
           stateBefore: stBefore,
           move,
           stateAfter: stAfter,
@@ -4057,36 +4041,23 @@
           secondBestRaw: secondLine?.rawScore,
           playedRaw: playedLine ? playedLine.rawScore : (stBefore.turn === "w" ? afterAnalysis.whiteEval : -afterAnalysis.whiteEval)
         });
-
-        movesHistory[i].evalWhite = afterAnalysis.whiteEval;
-        movesHistory[i].evalWdl = afterAnalysis.whiteWdl;
-        movesHistory[i].evalDepth = afterAnalysis.depth;
-        movesHistory[i].linesDepth = afterAnalysis.depth;
-        movesHistory[i].classInfo = classInfo;
-        movesHistory[i].bestMove = bestMove;
-        movesHistory[i].lines = afterAnalysis.lines;
-        movesHistory[i].source = afterAnalysis.source;
-
         prevAnalysis = afterAnalysis;
-        updateEvalBar(afterAnalysis.whiteEval, afterAnalysis.whiteWdl);
-        renderEvalGraph();
       }
-    }
 
-    if (!isSideline) {
-      mainStates = states.map(cloneState);
-      mainMoves = movesHistory.slice();
+      if (!isSideline) {
+        mainStates = states.map(cloneState);
+        mainMoves = movesHistory.slice();
+      }
+      status.textContent = sfEngine.ready ? `${sfEngine.engineLabel} • Depth ${reviewDepth}` : "Stockfish unavailable";
+      updateSummaryAndAccuracy();
+      silentNav = true;
+      goToPly(movesHistory.length);
+      silentNav = false;
+      showToast("Game Review complete!");
+    } finally {
+      reviewRunning = false;
+      btn.disabled = false;
     }
-
-    const elapsedSec = ((performance.now() - t0) / 1000).toFixed(1);
-    status.textContent = sfEngine.ready ? `${sfEngine.engineLabel} • Target depth ${reviewDepth}` : `Stockfish unavailable • ${sfEngine.bootError || "Local fallback active"}`;
-    btn.disabled = false;
-    updateSummaryAndAccuracy();
-    reviewRunning = false;
-    silentNav = true;
-    goToPly(movesHistory.length);
-    silentNav = false;
-    showToast(`Game Review complete in ${elapsedSec}s!`);
   }
 
   function copyTextSafe(text) {
@@ -4099,15 +4070,12 @@
     try {
       document.execCommand("copy");
       showToast("PGN copied to clipboard!");
-    } catch (e) {
+    } catch (_) {
       showToast("Unable to copy PGN.");
     }
     document.body.removeChild(ta);
   }
 
-  /* =========================================================
-     7. PRESET GAMES, ENGINE BOOT & EVENT LISTENERS
-     ========================================================= */
   const PRESET_PGNS = {
     opera: `1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8#`,
     kasparov: `1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 Bg7 5. Qd2 c6 6. f3 b5 7. Nge2 Nbd7 8. Bh6 Bxh6 9. Qxh6 Bb7 10. a3 e5 11. O-O-O Qe7 12. Kb1 a6 13. Nc1 O-O-O 14. Nb3 exd4 15. Rxd4 c5 16. Rd1 Nb6 17. g3 Kb8 18. Na5 Ba8 19. Bh3 d5 20. Qf4+ Ka7 21. Rhe1 d4 22. Nd5 Nbxd5 23. exd5 Qd6 24. Rxd4 cxd4 25. Re7+ Kb6 26. Qxd4+ Kxa5 27. b4+ Ka4 28. Qc3 Qxd5 29. Ra7 Bb7 30. Rxb7 Qc4 31. Qxf6 Kxa3 32. Qxa6+ Kxb4 33. c3+ Kxc3 34. Qa1+ Kd2 35. Qb2+ Kd1 36. Bf1 Rd2 37. Rd7 Rxd7 38. Bxc4 bxc4 39. Qxh8 Rd3 40. Qa8 c3 41. Qa4+ Ke1 42. f4 f5 43. Kc1 Rd2 44. Qa7`,
@@ -4115,11 +4083,8 @@
   };
 
   document.getElementById("depthSelect").onchange = (e) => {
-    const d = e.target.value;
-    document.getElementById("chartDepthLabel").textContent = `Depth ${d}`;
-    if (currentPly > 0 && movesHistory[currentPly - 1]) {
-      movesHistory[currentPly - 1].lines = [];
-    }
+    document.getElementById("chartDepthLabel").textContent = `Depth ${e.target.value}`;
+    if (currentPly > 0 && movesHistory[currentPly - 1]) movesHistory[currentPly - 1].lines = [];
     goToPly(currentPly);
   };
 
@@ -4132,39 +4097,30 @@
   document.getElementById("btnAnalyze").onclick = () => runFullGameReview();
   document.getElementById("btnReturnMain").onclick = () => returnToMainLine();
 
-  // Load a completed puzzle line into the normal analysis board and review it with Stockfish.
   window.GM_AnalyzePuzzle = async (startState, uciLine) => {
-    try {
-      if (!startState || !Array.isArray(uciLine) || !uciLine.length) throw new Error("Puzzle line is empty.");
-      if (Game.active) { showToast("Finish the current game before analyzing a puzzle."); return; }
-      let cur = cloneState(startState);
-      const newStates = [cloneState(cur)];
-      const newMoves = [];
-      for (const uci of uciLine) {
-        const move = uciToMove(cur, String(uci).toLowerCase());
-        if (!move) throw new Error("Could not replay the puzzle solution.");
-        const san = moveToSan(cur, move, generateLegalMoves(cur));
-        newMoves.push({ san, move, evalWhite: 0, classInfo: null, bestMove: null, lines: [], source: "" });
-        cur = makeMove(cur, move);
-        newStates.push(cloneState(cur));
-      }
-      states = newStates;
-      movesHistory = newMoves;
-      mainStates = newStates.map(cloneState);
-      mainMoves = newMoves.slice();
-      isSideline = false;
-      branchStartPly = 0;
-      currentPly = 0;
-      goToPly(0);
-      document.getElementById("puzzlesPage")?.classList.remove("active");
-      document.querySelector("main.layout")?.classList.remove("events-hidden");
-      document.getElementById("btnPuzzlesPage")?.classList.remove("puzzles-nav-active");
-      document.getElementById("btnPuzzlesPage")?.setAttribute("aria-pressed", "false");
-      showToast("Puzzle loaded on the analysis board. Starting Stockfish review…");
-      await runFullGameReview();
-    } catch (err) {
-      showToast(err.message || "Could not analyze this puzzle.");
+    if (!startState || !Array.isArray(uciLine) || !uciLine.length) return;
+    if (Game.active) { showToast("Finish the current game first."); return; }
+    let cur = cloneState(startState);
+    const newStates = [cloneState(cur)];
+    const newMoves = [];
+    for (const uci of uciLine) {
+      const move = uciToMove(cur, String(uci).toLowerCase());
+      if (!move) return;
+      const san = moveToSan(cur, move, generateLegalMoves(cur));
+      newMoves.push({ san, move, evalWhite: 0, classInfo: null, bestMove: null, lines: [], source: "" });
+      cur = makeMove(cur, move);
+      newStates.push(cloneState(cur));
     }
+    states = newStates;
+    movesHistory = newMoves;
+    mainStates = newStates.map(cloneState);
+    mainMoves = newMoves.slice();
+    isSideline = false;
+    branchStartPly = 0;
+    currentPly = 0;
+    if (typeof window.GM_SwitchView === "function") window.GM_SwitchView("analysis");
+    goToPly(0);
+    await runFullGameReview();
   };
 
   (function initSoundButton() {
@@ -4226,10 +4182,7 @@
       if (idx % 2 === 0) pgn += (idx / 2 + 1) + ". ";
       pgn += m.san + " ";
     });
-    if (!pgn.trim()) {
-      showToast("No moves to copy yet.");
-      return;
-    }
+    if (!pgn.trim()) { showToast("No moves to copy yet."); return; }
     copyTextSafe(pgn.trim());
   };
 
@@ -4261,24 +4214,18 @@
     }
   };
 
+  window.GM_RedrawBoard = renderBoard;
+
   sfEngine.bootRealStockfish().then((ok) => {
     const badge = document.getElementById("engineStatus");
     badge.classList.remove("booting");
     if (ok) {
       badge.textContent = `${sfEngine.engineLabel} • Depth ${getSelectedTargetDepth()}`;
       badge.classList.remove("offline");
-      showToast(`${sfEngine.engineLabel} connected!`);
       goToPly(currentPly);
     } else {
       badge.textContent = `Stockfish unavailable • ${sfEngine.bootError || "Local fallback active"}`;
-      badge.title = "Stockfish diagnostic: " + (sfEngine.bootError || "No error detail received");
       badge.classList.add("offline");
-      badge.style.whiteSpace = "normal";
-      badge.style.overflowWrap = "anywhere";
-      badge.style.maxWidth = "min(100%, 680px)";
-      badge.style.whiteSpace = "normal";
-      badge.style.overflowWrap = "anywhere";
-      badge.style.lineHeight = "1.35";
       goToPly(currentPly);
     }
   });
@@ -4287,230 +4234,459 @@
 })();
 </script>
 
-<script id="eventsPageScript">
-(function(){
-  const page=document.getElementById('eventsPage');
-  const board=document.querySelector('main.layout');
-  const toggle=document.getElementById('btnEventsPage');
-  if(!page||!board||!toggle)return;
+<script id="navigationAndSubpagesScript">
+(function () {
+  "use strict";
 
+  const analysisLayout = document.querySelector("main.layout");
+  const eventsPage = document.getElementById("eventsPage");
+  const puzzlesPage = document.getElementById("puzzlesPage");
+  const customizePage = document.getElementById("customizePage");
+
+  const btnEvents = document.getElementById("btnEventsPage");
+  const btnPuzzles = document.getElementById("btnPuzzlesPage");
+  const btnCustomize = document.getElementById("btnCustomizePage");
+  const btnBackFromCustomize = document.getElementById("btnBackFromCustomize");
+  const puzzlesBack = document.getElementById("puzzlesBack");
+
+  let puzzlesController = null;
+  let loadedInitialPuzzle = false;
+
+  function setView(viewName) {
+    const isAnalysis = viewName === "analysis";
+    const isEvents = viewName === "events";
+    const isPuzzles = viewName === "puzzles";
+    const isCustomize = viewName === "customize";
+
+    if (analysisLayout) analysisLayout.classList.toggle("events-hidden", !isAnalysis);
+    if (eventsPage) eventsPage.classList.toggle("active", isEvents);
+    if (puzzlesPage) puzzlesPage.classList.toggle("active", isPuzzles);
+    if (customizePage) customizePage.classList.toggle("active", isCustomize);
+
+    if (btnEvents) {
+      btnEvents.classList.toggle("events-nav-active", isEvents);
+      btnEvents.setAttribute("aria-pressed", String(isEvents));
+      btnEvents.textContent = isEvents ? "← Analysis" : "♟ Events & WCC";
+    }
+    if (btnPuzzles) {
+      btnPuzzles.classList.toggle("puzzles-nav-active", isPuzzles);
+      btnPuzzles.setAttribute("aria-pressed", String(isPuzzles));
+    }
+    if (btnCustomize) {
+      btnCustomize.classList.toggle("customize-nav-active", isCustomize);
+      btnCustomize.setAttribute("aria-pressed", String(isCustomize));
+    }
+
+    if (isAnalysis && typeof window.GM_RedrawBoard === "function") {
+      window.GM_RedrawBoard();
+    }
+    if (isCustomize && typeof window.GM_RenderCustomPreview === "function") {
+      window.GM_RenderCustomPreview();
+    }
+    if (isPuzzles) {
+      if (!loadedInitialPuzzle && puzzlesController && typeof puzzlesController.loadPuzzle === "function") {
+        loadedInitialPuzzle = true;
+        puzzlesController.loadPuzzle();
+      } else if (puzzlesController && typeof puzzlesController.render === "function") {
+        puzzlesController.render();
+      }
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  window.GM_SwitchView = setView;
+  window.GM_RedrawAllBoards = function () {
+    if (typeof window.GM_RedrawBoard === "function") window.GM_RedrawBoard();
+    if (typeof window.GM_RenderCustomPreview === "function") window.GM_RenderCustomPreview();
+    if (puzzlesController && typeof puzzlesController.render === "function") puzzlesController.render();
+  };
+
+  btnEvents?.addEventListener("click", () => {
+    setView(eventsPage?.classList.contains("active") ? "analysis" : "events");
+  });
+  btnPuzzles?.addEventListener("click", () => {
+    setView(puzzlesPage?.classList.contains("active") ? "analysis" : "puzzles");
+  });
+  btnCustomize?.addEventListener("click", () => {
+    setView(customizePage?.classList.contains("active") ? "analysis" : "customize");
+  });
+  btnBackFromCustomize?.addEventListener("click", () => setView("analysis"));
+  puzzlesBack?.addEventListener("click", () => setView("analysis"));
+
+  // Events & WCC 2026
   const WCC_2026_GAMES = [
-    { id: 'wcc1', round: 'Game 1', date: '22 Nov 2026', white: 'Gukesh D.', black: 'J. Sindarov', result: '½–½', decisive: false, opening: 'C65 Ruy Lopez: Berlin Defense', pgn: '1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 Nd6 6. Bxc6 dxc6 7. dxe5 Nf5 8. Qxd8+ Kxd8 9. Nc3 Ke8 10. h3 h5 11. Bf4 Be7 12. Rad1 Be6 13. Ng5 Rh6 14. Rfe1 Bxg5 15. Bxg5 Rg6 16. h4 Nxh4 17. Bxh4 Rg4 18. Bg3 h4 19. Bh2 h3 20. Bg3 hxg2 21. Kxg2' },
-    { id: 'wcc2', round: 'Game 2', date: '23 Nov 2026', white: 'J. Sindarov', black: 'Gukesh D.', result: '½–½', decisive: false, opening: 'D37 Queen’s Gambit Declined', pgn: '1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Be7 5. Bf4 O-O 6. e3 Nbd7 7. c5 c6 8. Bd3 b6 9. b4 a5 10. a3 Ba6 11. O-O Bxd3 12. Qxd3 Qc8 13. h3 Qb7 14. Rfb1 axb4 15. axb4 Rxa1 16. Rxa1 Ra8' },
-    { id: 'wcc3', round: 'Game 3', date: '25 Nov 2026', white: 'Gukesh D.', black: 'J. Sindarov', result: '½–½', decisive: false, opening: 'C50 Giuoco Piano', pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O a5 7. Re1 O-O 8. h3 h6 9. Nbd2 Be6 10. Bb5 Qb8 11. Nf1 Qa7 12. Be3 Bxe3 13. Nxe3 Ne7 14. Ba4 Ng6 15. Bc2 Rfe8' },
-    { id: 'wcc4', round: 'Game 4', date: '26 Nov 2026', white: 'J. Sindarov', black: 'Gukesh D.', result: '½–½', decisive: false, opening: 'E20 Nimzo-Indian Defense', pgn: '1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 O-O 5. Bd3 d5 6. Nf3 c5 7. O-O dxc4 8. Bxc4 cxd4 9. exd4 b6 10. Bg5 Bb7 11. Qe2 Nbd7 12. Rac1 Bxc3 13. bxc3 Qc7 14. Bd3 Rfe8' },
-    { id: 'wcc5', round: 'Game 5', date: '28 Nov 2026', white: 'Gukesh D.', black: 'J. Sindarov', result: '0–1', decisive: true, opening: 'B90 Sicilian Najdorf', pgn: '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3 Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Ne8 14. f4 a5 15. f5 Bxb3 16. cxb3 a4 17. bxa4 Rxa4 18. Kb1 Qa8 19. Nc1 Qxe4+ 20. Bd3 Qa8 21. Rhg1 d5 22. f6 Bd6 23. fxg7 Nxg7 24. Bb5 Ra5 25. Bxd7 d4 26. Bf2 Rd8 27. Bg4 b3 28. Nxb3 Rxa2 29. Qd3 Rb8 30. Bf3 Qa4 31. Bd5 Ra3 32. bxa3 Qxa3 33. Rd2 Bb4 34. Ra2 Bc3 35. Rxa3' },
-    { id: 'wcc6', round: 'Game 6', date: '29 Nov 2026', white: 'J. Sindarov', black: 'Gukesh D.', result: '1–0', decisive: true, opening: 'D15 Slav Defense', pgn: '1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 a6 5. e3 b5 6. b3 Bg4 7. Be2 e6 8. O-O Nbd7 9. h3 Bh5 10. Bb2 Bd6 11. Ne5 Bxe2 12. Nxe2 Bxe5 13. dxe5 Ne4 14. cxd5 cxd5 15. f3 Nec5 16. Bd4 O-O 17. Rc1 Rc8 18. Qd2 Qe7 19. Nf4 Nb7 20. Nd3 Qa3 21. Bb2 Qe7 22. Rxc8 Rxc8 23. Rc1 Rxc1+ 24. Qxc1 Qd8 25. Qc6 Nbc5 26. Nxc5 Nxc5 27. Qxc5' },
-    { id: 'wcc7', round: 'Game 7', date: '01 Dec 2026', white: 'J. Sindarov', black: 'Gukesh D.', result: '½–½', decisive: false, opening: 'A25 English Opening', pgn: '1. c4 e5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. d3 d6 6. e4 Nge7 7. Nge2 O-O 8. O-O Be6 9. Nd5 Qd7 10. Be3 f5 11. Qd2 Rf7 12. Rae1 Raf8' },
-    { id: 'wcc8', round: 'Game 8', date: '02 Dec 2026', white: 'Gukesh D.', black: 'J. Sindarov', result: '½–½', decisive: false, opening: 'C84 Ruy Lopez: Closed', pgn: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5 11. d4 Qc7 12. Nbd2 cxd4 13. cxd4 Nc6' },
-    { id: 'wcc9', round: 'Game 9', date: '04 Dec 2026', white: 'J. Sindarov', black: 'Gukesh D.', result: '½–½', decisive: false, opening: 'D02 London System', pgn: '1. d4 Nf6 2. Nf3 d5 3. Bf4 c5 4. e3 Nc6 5. Nbd2 cxd4 6. exd4 Bf5 7. c3 e6 8. Qb3 Qc8 9. Nh4 Bg4 10. h3 Bh5 11. g4 Bg6 12. Nxg6 hxg6' },
-    { id: 'wcc10', round: 'Game 10', date: '05 Dec 2026', white: 'Gukesh D.', black: 'J. Sindarov', result: '½–½', decisive: false, opening: 'B12 Caro-Kann Advance', pgn: '1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 cxd4 7. Nxd4 Ne7 8. Nd2 Nbc6 9. N2f3 Bg4 10. O-O Bxf3 11. Nxf3 Nf5' },
-    { id: 'wcc11', round: 'Game 11', date: '07 Dec 2026', white: 'J. Sindarov', black: 'Gukesh D.', result: '0–1', decisive: true, opening: 'E60 King’s Indian Defense', pgn: '1. d4 Nf6 2. c4 g6 3. Nf3 Bg7 4. g3 O-O 5. Bg2 d6 6. O-O Nc6 7. Nc3 a6 8. d5 Na5 9. Nd2 c5 10. Qc2 Rb8 11. b3 b5 12. Bb2 bxc4 13. bxc4 Bh6 14. f4 e5 15. dxe6 Bxe6 16. Nd5 Bxd5 17. cxd5 Ng4 18. Qc3 Rxb2 19. Qxb2 Bg7 20. Qc1 Bd4+ 21. Kh1 Nf2+ 22. Rxf2 Bxf2 23. Qc3 Bd4 24. Qd3 Bxa1' },
-    { id: 'wcc12', round: 'Game 12', date: '08 Dec 2026', white: 'Gukesh D.', black: 'J. Sindarov', result: '0–1', decisive: true, opening: 'C42 Petrov’s Defense', pgn: '1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3 Bd6 7. O-O O-O 8. c4 c6 9. Re1 Bf5 10. Qb3 Qd7 11. Nc3 Nxc3 12. Bxf5 Qxf5 13. bxc3 b6 14. cxd5 cxd5 15. Qb5 Qd7 16. a4 Qxb5 17. axb5 Nd7 18. Ba3 Bxa3 19. Rxa3 Rfc8 20. Rea1 Kf8 21. Kf1 Rc7 22. Ne1 Nf6 23. f3 Ne8 24. Nd3 Nd6 25. Nb4 Nxb5 26. Nxd5 Nxa3 27. Nxc7 Rc8 28. Rxa3 Rxc7' },
-    { id: 'wcc13', round: 'Game 13 (Clincher)', date: '10 Dec 2026', white: 'J. Sindarov', black: 'Gukesh D.', result: '½–½', decisive: true, opening: 'B22 Sicilian: Alapin Variation', pgn: '1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. d4 cxd4 5. Nf3 Nc6 6. cxd4 d6 7. Bc4 Nb6 8. Bb5 dxe5 9. Nxe5 Bd7 10. Nc3 Nxe5 11. dxe5 Bxb5 12. Nxb5 Qxd1+ 13. Kxd1 Rd8+ 14. Ke2 Rd5 15. Nxa7 Rxe5+ 16. Be3 Nd5 17. Rhc1 f5 18. Kf1 Nxe3+ 19. fxe3 Rxe3 20. Rc8+ Kf7 21. Rd1 g6 22. Rdd8 Bg7 23. Rxh8 Bxh8 24. Rxh8 Kg7 25. Rb8 Re5 26. Rxb7 Kf6 27. Nc6 Rc5 28. Nxe7 Rc1+ 29. Kf2 Rc2+ 30. Kf3 g5 31. Nd5+ Ke5 32. Ne3 g4+ 33. Nxg4+ fxg4+ 34. Kg3 h5 35. Rb5+ Kf6 36. Rxh5 Rxb2 37. Ra5 Rb4 38. Kh4 Kg6 39. Ra6+ Kf5 40. Ra5+ Kg6 41. Ra6+ Kf5 42. Ra5+' }
+    { id: "wcc5", round: "Game 5", date: "28 Nov 2026", white: "Gukesh D.", black: "J. Sindarov", result: "0–1", decisive: true, opening: "B90 Sicilian Najdorf", pgn: "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3 Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Ne8 14. f4 a5 15. f5 Bxb3 16. cxb3 a4 17. bxa4 Rxa4 18. Kb1 Qa8 19. Nc1 Qxe4+ 20. Bd3 Qa8 21. Rhg1 d5 22. f6 Bd6 23. fxg7 Nxg7 24. Bb5 Ra5 25. Bxd7 d4 26. Bf2 Rd8 27. Bg4 b3 28. Nxb3 Rxa2 29. Qd3 Rb8 30. Bf3 Qa4 31. Bd5 Ra3 32. bxa3 Qxa3 33. Rd2 Bb4 34. Ra2 Bc3 35. Rxa3" },
+    { id: "wcc6", round: "Game 6", date: "29 Nov 2026", white: "J. Sindarov", black: "Gukesh D.", result: "1–0", decisive: true, opening: "D37 Queen's Gambit Declined", pgn: "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Be7 5. Bf4 O-O 6. e3 Nbd7 7. c5 c6 8. Bd3 b6 9. b4 a5 10. a3 Ba6 11. Bxa6 Rxa6 12. b5 cxb5 13. c6 Qc8 14. cxd7 Qxc3+ 15. Ke2 Qc4+ 16. Qd3 Nxd7 17. Rhc1 Qxd3+ 18. Kxd3 Bd6 19. Bxd6 Rxd6 20. Rc7 Rfd8 21. Rac1 f6 22. Rb7 e5 23. Ke2 e4 24. Nd2 f5 25. Rcc7 g5 26. Nb1 f4 27. Nc3 g4 28. Kd2 h5 29. Nxb5 Rf6 30. Ke2 fxe3 31. fxe3 Rdf8 32. Rxd7 Rf2+ 33. Ke1 Rf1+ 34. Kd2 R8f2+ 35. Kc3 Rc1+ 36. Kb3 Rb1+ 37. Ka4" },
+    { id: "wcc12", round: "Game 12", date: "10 Dec 2026", white: "J. Sindarov", black: "Gukesh D.", result: "1–0", decisive: true, opening: "C65 Ruy Lopez Berlin", pgn: "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Bc5 5. c3 O-O 6. d4 Bb6 7. Re1 d6 8. h3 h6 9. Na3 a6 10. Bf1 Re8 11. Nc4 Ba7 12. dxe5 Nxe5 13. Nfxe5 dxe5 14. Qxd8 Rxd8 15. Be3 Bxe3 16. Rxe3 Re8 17. Rd1 b6 18. f3 Bb7 19. Ree1 Bc6 20. Ne3 g6 21. Bc4 Kg7 22. Nd5 Bxd5 23. Bxd5 Nxd5 24. Rxd5 Re7 25. Red1 Rae8 26. Kf2 f5 27. Rd7 Kf6 28. Rxe7 Rxe7 29. Rd8 Ke6 30. Ke3 Rd7 31. Rg8 Kf7 32. Rh8 Kg7 33. Re8 Kf6 34. Rf8+ Kg7 35. Re8 Kf6 36. Rh8 Kg7 37. Ra8 a5 38. Re8 Kf6 39. Rf8+ Kg7 40. Re8 Kf6 41. g4 f4+ 42. Ke2 Rh7 43. Rd8 Ke7 44. Rd5 Ke6 45. h4 Rd7 46. Rxd7 Kxd7 47. Kd3 Kc6 48. Kc4 b5+ 49. Kd3 Kc5 50. b3 Kd6 51. c4 Kc5 52. cxb5 Kxb5 53. Kc3 Kc5 54. a3 Kb5 55. Kd3 Kc5 56. Kc4 Kc6 57. b4 axb4 58. axb4 Kb6 59. Kd5 Kb5 60. Kxe5 Kxb4 61. Kxf4 c5 62. e5 c4 63. e6 c3 64. e7 c2 65. e8=Q c1=Q+ 66. Kg3 Qg1+ 67. Kh3 Qh1+ 68. Kg3 Qg1+ 69. Kf4 Qh2+ 70. Ke4 Qe2+ 71. Kd5 Qxe8" },
+    { id: "wcc13", round: "Game 13", date: "12 Dec 2026", white: "Gukesh D.", black: "J. Sindarov", result: "½–½", decisive: false, opening: "C50 Giuoco Pianissimo", pgn: "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 Nf6 5. O-O d6 6. c3 a6 7. a4 Ba7 8. Re1 O-O 9. Nbd2 Ne7 10. d4 Ng6 11. h3 c6 12. Bf1 Re8 13. dxe5 Nxe5 14. Nxe5 dxe5 15. Qc2 Nh5 16. Nc4 Qf6 17. Be3 Bxe3 18. Rxe3 Nf4 19. Rd1 Qg5 20. Rg3 Qh6 21. Nd6 Rf8 22. Nxc8 Raxc8 23. Rd7 Rb8 24. Bc4 Qf6 25. Qd2 h6 26. Kh2 b5 27. axb5 axb5 28. Bb3 Rbd8 29. Rd6 Rxd6 30. Qxd6 Qxd6" }
   ];
 
-  function showEvents(show){
-    const puzzles=document.getElementById('puzzlesPage');
-    const puzzlesToggle=document.getElementById('btnPuzzlesPage');
-    if(puzzles) puzzles.classList.remove('active');
-    if(puzzlesToggle){puzzlesToggle.classList.remove('puzzles-nav-active');puzzlesToggle.setAttribute('aria-pressed','false');}
-    page.classList.toggle('active',show);
-    board.classList.toggle('events-hidden',show);
-    toggle.classList.toggle('events-nav-active',show);
-    toggle.setAttribute('aria-pressed',String(show));
-    toggle.textContent=show?'← Analysis':'♟ Events & WCC';
-    window.scrollTo({top:0,behavior:'smooth'});
-  }
+  const FEATURED_BY_ID = Object.fromEntries(WCC_2026_GAMES.map(g => [g.id, g]));
 
-  function openGameInStudio(gameObj) {
-    if (!gameObj) return;
-    showEvents(false);
-    if (window.GrandmasterStudio && typeof window.GrandmasterStudio.loadAndReviewPgn === 'function') {
-      window.GrandmasterStudio.loadAndReviewPgn(gameObj.pgn, `${gameObj.round}: ${gameObj.white} vs ${gameObj.black}`);
-    }
-  }
-
-  const wccBody = document.getElementById('wccGamesBody');
+  const wccBody = document.getElementById("wccGamesBody");
   if (wccBody) {
-    WCC_2026_GAMES.forEach((g) => {
-      const tr = document.createElement('tr');
-      if (g.decisive) tr.className = 'decisive';
-      tr.innerHTML = `
+    wccBody.innerHTML = WCC_2026_GAMES.map(g => `
+      <tr class="${g.decisive ? "decisive" : ""}">
         <td><strong>${g.round}</strong></td>
         <td>${g.date}</td>
-        <td>⬜ ${g.white}</td>
-        <td>⬛ ${g.black}</td>
+        <td>${g.white}</td>
+        <td>${g.black}</td>
         <td><strong>${g.result}</strong></td>
         <td>${g.opening}</td>
-        <td><button type="button" class="btn-mini primary">Analyze</button></td>
-      `;
-      tr.querySelector('button').addEventListener('click', () => openGameInStudio(g));
-      wccBody.appendChild(tr);
-    });
+        <td><button type="button" class="btn-mini primary" data-load-featured="${g.id}">Analyze</button></td>
+      </tr>
+    `).join("");
   }
 
-  document.querySelectorAll('[data-load-featured]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-load-featured');
-      const found = WCC_2026_GAMES.find(g => g.id === id);
-      if (found) openGameInStudio(found);
+  function loadFeaturedGameById(id) {
+    const item = FEATURED_BY_ID[id];
+    if (!item || !window.GrandmasterStudio) return;
+    setView("analysis");
+    window.GrandmasterStudio.loadAndReviewPgn(item.pgn, `${item.round}: ${item.white} vs ${item.black} (${item.result})`);
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-load-featured]");
+    if (btn) loadFeaturedGameById(btn.getAttribute("data-load-featured"));
+  });
+
+  const filterButtons = document.querySelectorAll("[data-event-filter]");
+  const eventCards = document.querySelectorAll("#eventsGrid .event-card");
+  const emptyNote = document.getElementById("eventsEmpty");
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const filter = btn.getAttribute("data-event-filter");
+      filterButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      let visibleCount = 0;
+      eventCards.forEach((card) => {
+        const show = filter === "all" || card.getAttribute("data-status") === filter;
+        card.style.display = show ? "" : "none";
+        if (show) visibleCount++;
+      });
+      if (emptyNote) emptyNote.style.display = visibleCount === 0 ? "block" : "none";
     });
   });
 
-  toggle.addEventListener('click',()=>showEvents(!page.classList.contains('active')));
-  const calendar=document.getElementById('eventsCalendarContent');
-  const livePanel=document.getElementById('liveGamesPanel');
-  const eventsTab=document.getElementById('showEventsList');
-  const liveTab=document.getElementById('showLiveGames');
-  const liveFrame=document.getElementById('liveBoardFrame');
-  const liveChannel=document.getElementById('liveChannel');
-  function setLiveView(showLive){
-    livePanel.classList.toggle('active',showLive);
-    calendar.style.display=showLive?'none':'block';
-    eventsTab.classList.toggle('active',!showLive);
-    liveTab.classList.toggle('active',showLive);
-    if(showLive && liveFrame.dataset.loaded!=='1'){
-      liveFrame.src='https://lichess.org/tv/frame?theme=brown&bg=dark';
-      liveFrame.dataset.loaded='1';
+  const btnShowEvents = document.getElementById("showEventsList");
+  const btnShowLive = document.getElementById("showLiveGames");
+  const livePanel = document.getElementById("liveGamesPanel");
+  const eventsCalendar = document.getElementById("eventsCalendarContent");
+  const liveChannel = document.getElementById("liveChannel");
+  const refreshLiveBoard = document.getElementById("refreshLiveBoard");
+  const liveBoardFrame = document.getElementById("liveBoardFrame");
+
+  function setEventsSubtab(showLive) {
+    if (btnShowEvents) btnShowEvents.classList.toggle("active", !showLive);
+    if (btnShowLive) btnShowLive.classList.toggle("active", showLive);
+    if (livePanel) livePanel.classList.toggle("active", showLive);
+    if (eventsCalendar) eventsCalendar.style.display = showLive ? "none" : "";
+    if (showLive) updateLiveBoardSrc();
+  }
+
+  function updateLiveBoardSrc() {
+    if (!liveBoardFrame) return;
+    const ch = liveChannel ? liveChannel.value : "top";
+    const base = ch === "top"
+      ? "https://lichess.org/tv/frame?theme=brown&bg=dark"
+      : `https://lichess.org/tv/${encodeURIComponent(ch)}/frame?theme=brown&bg=dark`;
+    liveBoardFrame.src = `${base}&t=${Date.now()}`;
+  }
+
+  btnShowEvents?.addEventListener("click", () => setEventsSubtab(false));
+  btnShowLive?.addEventListener("click", () => setEventsSubtab(true));
+  liveChannel?.addEventListener("change", updateLiveBoardSrc);
+  refreshLiveBoard?.addEventListener("click", updateLiveBoardSrc);
+
+  // Puzzles Engine
+  (function initNativePuzzles() {
+    const boardEl = document.getElementById("nativePuzzleBoard");
+    if (!boardEl) return;
+    const themeSel = document.getElementById("puzzleTheme");
+    const reloadBtn = document.getElementById("reloadPuzzleFrame");
+    const sideLabel = document.getElementById("puzzleSideLabel");
+    const ratingLabel = document.getElementById("puzzleRating");
+    const turnLabel = document.getElementById("puzzleTurnLabel");
+    const progressLabel = document.getElementById("puzzleProgress");
+    const feedbackEl = document.getElementById("puzzleFeedback");
+    const hintBtn = document.getElementById("puzzleHintBtn");
+    const solBtn = document.getElementById("puzzleSolutionBtn");
+    const analyzeBtn = document.getElementById("puzzleAnalyzeBtn");
+    const nextBtn = document.getElementById("puzzleNextBtn");
+    const sourceNote = document.getElementById("puzzleSourceNote");
+
+    const { createInitialState, cloneState, makeMove, generateLegalMoves, uciToMove, moveToUci } = window.ChessCore;
+
+    function parseFen(fen) {
+      const parts = fen.trim().split(/\s+/);
+      const board = Array(64).fill(null);
+      const rows = parts[0].split("/");
+      for (let r = 0; r < 8; r++) {
+        let c = 0;
+        for (const ch of rows[r]) {
+          if (/[1-8]/.test(ch)) {
+            c += Number(ch);
+          } else {
+            const color = ch === ch.toUpperCase() ? "w" : "b";
+            board[r * 8 + c] = color + ch.toUpperCase();
+            c++;
+          }
+        }
+      }
+      const castleStr = parts[2] || "-";
+      const epStr = parts[3] || "-";
+      let ep = -1;
+      if (epStr.length >= 2 && "abcdefgh".includes(epStr[0])) {
+        ep = (8 - Number(epStr[1])) * 8 + "abcdefgh".indexOf(epStr[0]);
+      }
+      return {
+        board,
+        turn: parts[1] === "b" ? "b" : "w",
+        castling: {
+          wK: castleStr.includes("K"),
+          wQ: castleStr.includes("Q"),
+          bK: castleStr.includes("k"),
+          bQ: castleStr.includes("q")
+        },
+        ep,
+        halfmove: Number(parts[4] || 0),
+        fullmove: Number(parts[5] || 1)
+      };
     }
-  }
-  eventsTab.addEventListener('click',()=>setLiveView(false));
-  liveTab.addEventListener('click',()=>setLiveView(true));
-  function updateLiveBoard(){
-    const channel=liveChannel.value;
-    const path=channel==='top'?'tv/frame':`tv/${encodeURIComponent(channel)}/frame`;
-    liveFrame.src=`https://lichess.org/${path}?theme=brown&bg=dark`;
-    liveFrame.dataset.loaded='1';
-  }
-  liveChannel.addEventListener('change',updateLiveBoard);
-  document.getElementById('refreshLiveBoard').addEventListener('click',updateLiveBoard);
-  document.querySelectorAll('[data-event-filter]').forEach(btn=>btn.addEventListener('click',()=>{
-    const filter=btn.dataset.eventFilter;
-    document.querySelectorAll('[data-event-filter]').forEach(b=>b.classList.toggle('active',b===btn));
-    let visible=0;
-    document.querySelectorAll('#eventsGrid .event-card').forEach(card=>{
-      const show=filter==='all'||card.dataset.status===filter;
-      card.style.display=show?'flex':'none';
-      if(show)visible++;
+
+    let state = null, solution = [], stepIdx = 0, playerColor = "w", selected = -1;
+    let legalFromSelected = [], lastMove = null, hintSquare = -1, solved = false, showingSolution = false;
+    let currentPuzzleData = null, initialPuzzleState = null, playedPuzzleUcis = [];
+    const seenIds = new Set();
+
+    function setFeedback(text, kind) {
+      feedbackEl.textContent = text;
+      feedbackEl.className = "puzzle-feedback" + (kind ? " " + kind : "");
+    }
+
+    function updateAnalyzeButton() {
+      if (!analyzeBtn) return;
+      analyzeBtn.hidden = !(solved || showingSolution);
+    }
+
+    function clearSelection() { selected = -1; legalFromSelected = []; }
+
+    function setHint(sq) {
+      hintSquare = sq;
+      render();
+      boardEl.querySelectorAll(".hint-square").forEach(el => {
+        el.classList.remove("hint-square");
+        void el.offsetWidth;
+        el.classList.add("hint-square");
+      });
+    }
+
+    function render() {
+      if (!state) {
+        boardEl.innerHTML = '<div class="puzzle-loading">Loading puzzle…</div>';
+        return;
+      }
+      const pieceMap = window.GM_PIECE_SVG || window.GM_STAUNTON_BASE || {};
+      const rect = boardEl.getBoundingClientRect();
+      const sqPx = rect.width > 0 ? Math.max(22, Math.floor(rect.width / 8)) : 0;
+
+      boardEl.style.gridTemplateColumns = "repeat(8, minmax(0, 1fr))";
+      boardEl.style.gridTemplateRows = "repeat(8, minmax(0, 1fr))";
+      const flip = playerColor === "b";
+      const targets = new Set(legalFromSelected.map(m => m.to));
+      const frag = document.createDocumentFragment();
+      for (let vis = 0; vis < 64; vis++) {
+        const vr = Math.floor(vis / 8), vc = vis % 8;
+        const r = flip ? 7 - vr : vr;
+        const c = flip ? 7 - vc : vc;
+        const sq = r * 8 + c;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "native-puzzle-square " + ((r + c) % 2 === 0 ? "light" : "dark");
+        if (sqPx > 0) {
+          btn.style.width = sqPx + "px";
+          btn.style.height = sqPx + "px";
+        }
+        if (sq === selected) btn.classList.add("selected");
+        if (lastMove && (sq === lastMove.from || sq === lastMove.to)) btn.classList.add("last");
+        if (sq === hintSquare) btn.classList.add("hint-square");
+        if (targets.has(sq)) btn.classList.add("target");
+        if (vc === 0) {
+          const rk = document.createElement("i"); rk.className = "puzzle-rank"; rk.textContent = String(8 - r);
+          btn.appendChild(rk);
+        }
+        if (vr === 7) {
+          const fl = document.createElement("i"); fl.className = "puzzle-file"; fl.textContent = "abcdefgh"[c];
+          btn.appendChild(fl);
+        }
+        const piece = state.board[sq];
+        if (piece && pieceMap[piece]) {
+          const span = document.createElement("span");
+          span.className = "puzzle-piece";
+          if (sqPx > 0) {
+            const pSize = Math.max(16, Math.round(sqPx * 0.85));
+            span.style.width = pSize + "px";
+            span.style.height = pSize + "px";
+          }
+          span.innerHTML = pieceMap[piece];
+          btn.appendChild(span);
+        }
+        btn.addEventListener("click", () => onSquareClick(sq));
+        frag.appendChild(btn);
+      }
+      boardEl.replaceChildren(frag);
+      const sideWord = playerColor === "w" ? "White" : "Black";
+      sideLabel.textContent = `Play as ${sideWord}`;
+      turnLabel.textContent = solved ? "Puzzle solved" : showingSolution ? "Solution shown" :
+        state.turn === playerColor ? `${sideWord} to move` : "Opponent responding…";
+      const totalPlayerMoves = Math.ceil(solution.slice(1).length / 2);
+      const donePlayerMoves = Math.max(0, Math.floor((stepIdx - 1) / 2));
+      progressLabel.textContent = totalPlayerMoves ? `Move ${Math.min(donePlayerMoves + 1, totalPlayerMoves)} / ${totalPlayerMoves}` : "";
+    }
+
+    function applyUci(uci, recordAsPlayed = false) {
+      const mv = uciToMove(state, uci.toLowerCase());
+      if (!mv) return false;
+      state = makeMove(state, mv);
+      lastMove = mv;
+      hintSquare = -1;
+      clearSelection();
+      if (recordAsPlayed) playedPuzzleUcis.push(moveToUci(mv));
+      return true;
+    }
+
+    function opponentReply() {
+      const reply = solution[stepIdx];
+      if (!reply) { solved = true; updateAnalyzeButton(); render(); setFeedback("Puzzle solved! Well done.", "good"); return; }
+      setTimeout(() => {
+        if (!applyUci(reply, true)) return;
+        stepIdx++;
+        render();
+        if (stepIdx >= solution.length) { solved = true; updateAnalyzeButton(); render(); setFeedback("Puzzle solved! Well done.", "good"); }
+        else setFeedback("Your turn — find the best move.", "");
+      }, 280);
+    }
+
+    function onSquareClick(sq) {
+      if (!state || solved || showingSolution || state.turn !== playerColor) return;
+      if (selected >= 0) {
+        const chosen = legalFromSelected.find(m => m.to === sq);
+        if (chosen) {
+          let uci = moveToUci(chosen);
+          if (chosen.promo) uci = uci.slice(0, 4) + "q";
+          const expected = (solution[stepIdx] || "").toLowerCase();
+          if (uci === expected) {
+            applyUci(expected, true);
+            stepIdx++;
+            render();
+            if (stepIdx >= solution.length) { solved = true; updateAnalyzeButton(); render(); setFeedback("Puzzle solved! Well done.", "good"); }
+            else { setFeedback("Good move!", "good"); opponentReply(); }
+          } else {
+            clearSelection(); render(); setFeedback("Not that move — try again.", "bad");
+          }
+          return;
+        }
+      }
+      const piece = state.board[sq];
+      if (piece && piece[0] === playerColor) {
+        selected = sq;
+        legalFromSelected = generateLegalMoves(state).filter(m => m.from === sq);
+        render();
+      } else { clearSelection(); render(); }
+    }
+
+    async function fetchPuzzle(theme) {
+      if (theme) {
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const res = await fetch(`https://lichess.org/api/puzzle/next?theme=${encodeURIComponent(theme)}`, { headers: { Accept: "application/json" } });
+          if (!res.ok) throw new Error(`Puzzle server returned ${res.status}`);
+          const data = await res.json();
+          const p = data.puzzle || data;
+          const g = data.game || {};
+          if (!p || !p.fen || !Array.isArray(p.solution)) throw new Error("Unexpected puzzle format");
+          if (!seenIds.has(p.id) || attempt === 4) { seenIds.add(p.id); return { puzzle: p, game: g, source: "Lichess" }; }
+        }
+      }
+      const res = await fetch("https://lichess.org/api/puzzle/daily", { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(`Puzzle server returned ${res.status}`);
+      const data = await res.json();
+      const p = data.puzzle || data;
+      return { puzzle: p, game: data.game || {}, source: "Lichess Daily" };
+    }
+
+    async function loadPuzzle() {
+      solved = false; showingSolution = false; lastMove = null; hintSquare = -1; clearSelection();
+      currentPuzzleData = null; initialPuzzleState = null; playedPuzzleUcis = [];
+      updateAnalyzeButton();
+      boardEl.innerHTML = '<div class="puzzle-loading">Loading puzzle…</div>';
+      ratingLabel.textContent = "—"; turnLabel.textContent = "Loading…"; progressLabel.textContent = "";
+      setFeedback("Loading a puzzle from Lichess…", "");
+      try {
+        const { puzzle, source } = await fetchPuzzle(themeSel.value);
+        state = parseFen(puzzle.fen);
+        solution = puzzle.solution.slice();
+        if (!applyUci(solution[0], false)) throw new Error("Could not apply setup move");
+        stepIdx = 1;
+        playerColor = state.turn;
+        currentPuzzleData = puzzle;
+        initialPuzzleState = cloneState(state);
+        playedPuzzleUcis = [];
+        ratingLabel.textContent = puzzle.rating ? `Rating ${puzzle.rating}` : "";
+        if (sourceNote) sourceNote.textContent = `Puzzle positions and solutions are supplied by ${source}.`;
+        render();
+        setFeedback(`${playerColor === "w" ? "White" : "Black"} to move — find the best move.`, "");
+      } catch (err) {
+        boardEl.innerHTML = '<div class="puzzle-loading">Could not load puzzle. Tap Next puzzle to retry.</div>';
+        setFeedback(err.message || "Puzzle loading failed.", "bad");
+      }
+    }
+
+    hintBtn.addEventListener("click", () => {
+      if (!state || solved || showingSolution) return;
+      const nextUci = solution[stepIdx];
+      if (!nextUci) return;
+      const mv = uciToMove(state, nextUci.toLowerCase());
+      if (mv) { setHint(mv.from); setFeedback("Hint: look at the highlighted piece.", ""); }
     });
-    document.getElementById('eventsEmpty').style.display=visible?'none':'block';
-  }));
+
+    solBtn.addEventListener("click", () => {
+      if (!state || !solution.length) return;
+      showingSolution = true; clearSelection(); hintSquare = -1;
+      const movesSan = [];
+      let sim = cloneState(state);
+      for (let i = stepIdx; i < solution.length; i++) {
+        const mv = uciToMove(sim, solution[i].toLowerCase());
+        if (!mv) break;
+        movesSan.push(window.ChessCore.moveToSan(sim, mv));
+        sim = makeMove(sim, mv);
+        if (!solved) { state = cloneState(sim); lastMove = mv; stepIdx = i + 1; }
+      }
+      updateAnalyzeButton(); render();
+      setFeedback(movesSan.length ? "Solution: " + movesSan.join(" ") : "No further moves.", "");
+    });
+
+    if (analyzeBtn) {
+      analyzeBtn.addEventListener("click", () => {
+        if (!initialPuzzleState || !currentPuzzleData) return;
+        const fullLine = playedPuzzleUcis.length ? playedPuzzleUcis.slice() : solution.slice(1);
+        if (typeof window.GM_AnalyzePuzzle === "function") window.GM_AnalyzePuzzle(initialPuzzleState, fullLine);
+      });
+    }
+
+    themeSel.addEventListener("change", loadPuzzle);
+    reloadBtn.addEventListener("click", loadPuzzle);
+    nextBtn.addEventListener("click", loadPuzzle);
+
+    puzzlesController = { loadPuzzle, render };
+  })();
+
+  window.addEventListener("resize", () => {
+    if (typeof window.GM_RedrawAllBoards === "function") {
+      window.GM_RedrawAllBoards();
+    }
+  });
 })();
 </script>
-
-
-<script id="grandmasterPuzzlesScript">
-(function(){
-  const page=document.getElementById('puzzlesPage');
-  const board=document.querySelector('main.layout');
-  const events=document.getElementById('eventsPage');
-  const open=document.getElementById('btnPuzzlesPage');
-  const back=document.getElementById('puzzlesBack');
-  const theme=document.getElementById('puzzleTheme');
-  const eventsToggle=document.getElementById('btnEventsPage');
-  const boardEl=document.getElementById('nativePuzzleBoard');
-  const feedback=document.getElementById('puzzleFeedback');
-  const sideLabel=document.getElementById('puzzleSideLabel');
-  const turnLabel=document.getElementById('puzzleTurnLabel');
-  const ratingLabel=document.getElementById('puzzleRating');
-  const progressLabel=document.getElementById('puzzleProgress');
-  const hintBtn=document.getElementById('puzzleHintBtn');
-  const solutionBtn=document.getElementById('puzzleSolutionBtn');
-  const nextBtn=document.getElementById('puzzleNextBtn');
-  const analyzeBtn=document.getElementById('puzzleAnalyzeBtn');
-  const C=window.ChessCore;
-  if(!page||!board||!open||!back||!theme||!boardEl||!C)return;
-
-  const glyph={wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'};
-  let state=null, puzzleStartState=null, solver='w', solution=[], solutionIndex=0, selected=-1, legalTargets=[], hintLevel=0, locked=true, solved=false, flipped=false, requestNo=0, lastMove=null;
-  const name=i=>C.sqToName(i);
-  function setFeedback(t,kind=''){feedback.textContent=t;feedback.className='puzzle-feedback'+(kind?' '+kind:'');}
-  function showPuzzles(show){page.classList.toggle('active',show);board.classList.toggle('events-hidden',show);if(events)events.classList.remove('active');if(eventsToggle){eventsToggle.classList.remove('events-nav-active');eventsToggle.setAttribute('aria-pressed','false');eventsToggle.textContent='♟ Events & WCC';}open.classList.toggle('puzzles-nav-active',show);open.setAttribute('aria-pressed',String(show));window.scrollTo({top:0,behavior:'smooth'});if(show&&!state)loadPuzzle();}
-  function stateFromFen(fen){
-    const parts=String(fen||'').trim().split(/\s+/);if(parts.length<4)throw Error('Invalid puzzle position');
-    const rows=parts[0].split('/');if(rows.length!==8)throw Error('Invalid FEN');
-    const b=[];for(const row of rows){for(const ch of row){if(/[1-8]/.test(ch)){for(let n=0;n<Number(ch);n++)b.push(null);}else{const color=ch===ch.toUpperCase()?'w':'b';b.push(color+ch.toUpperCase());}}}
-    if(b.length!==64)throw Error('Invalid FEN board');
-    const cr=parts[2]||'-';return {board:b,turn:parts[1]==='b'?'b':'w',castling:{wK:cr.includes('K'),wQ:cr.includes('Q'),bK:cr.includes('k'),bQ:cr.includes('q')},ep:parts[3]==='-'?-1:C.nameToSq(parts[3]),halfmove:Number(parts[4]||0),fullmove:Number(parts[5]||1)};
-  }
-  function pgnTokens(pgn){
-    let x=String(pgn||'').replace(/^\s*\[[^\]]*\]\s*/gm,' ').replace(/\{[^}]*\}/g,' ').replace(/;[^\n]*/g,' ');
-    let out='',depth=0;for(const ch of x){if(ch==='('){depth++;continue;}if(ch===')'){depth=Math.max(0,depth-1);continue;}if(!depth)out+=ch;}
-    return out.replace(/\$\d+/g,' ').split(/\s+/).map(t=>t.replace(/^\d+\.(\.\.)?/,'').replace(/[!?]+$/,'')).filter(t=>t&&!/^\d+\.{1,3}$/.test(t)&&!['1-0','0-1','1/2-1/2','*'].includes(t));
-  }
-  function buildInitialPosition(data){
-    const p=data.puzzle||data;
-    const direct=p.positionFen||p.fen||(typeof p.initialPosition==='string'?p.initialPosition:(p.initialPosition&&p.initialPosition.fen));
-    if(direct)return stateFromFen(direct);
-    const game=data.game||{};let fenTag=(String(game.pgn||'').match(/\[FEN\s+"([^"]+)"\]/i)||[])[1];
-    let cur=fenTag?stateFromFen(fenTag):C.createInitialState();
-    const tokens=pgnTokens(game.pgn||'');const n=Number(p.initialPly||0);
-    for(let i=0;i<n;i++){const san=tokens[i];if(!san)break;const m=C.parseSanMove(cur,san);if(!m)throw Error('Could not replay source game');cur=C.makeMove(cur,m);}
-    return cur;
-  }
-  function render(){
-    if(!state)return;boardEl.innerHTML='';const files='abcdefgh';
-    for(let vr=0;vr<8;vr++)for(let vc=0;vc<8;vc++){
-      const r=flipped?7-vr:vr,c=flipped?7-vc:vc,sq=r*8+c,piece=state.board[sq];
-      const cell=document.createElement('button');cell.type='button';cell.className='native-puzzle-square '+((r+c)%2?'dark':'light');cell.setAttribute('aria-label',files[c]+(8-r)+(piece?' '+piece:''));
-      if(selected===sq)cell.classList.add('selected');if(legalTargets.some(m=>m.to===sq))cell.classList.add('target');if(lastMove&&(lastMove.from===sq||lastMove.to===sq))cell.classList.add('last');
-      if(hintLevel>0&&solution[solutionIndex]&&sq===C.nameToSq(solution[solutionIndex].slice(0,2)))cell.classList.add('hint-square');
-      if(piece){const span=document.createElement('span');span.className='puzzle-piece';span.innerHTML=(window.GM_PIECE_SVG&&window.GM_PIECE_SVG[piece])||glyph[piece]||'';cell.appendChild(span);}
-      if(vc===0){const coord=document.createElement('i');coord.className='puzzle-rank';coord.textContent=String(8-r);cell.appendChild(coord);}if(vr===7){const coord=document.createElement('i');coord.className='puzzle-file';coord.textContent=files[c];cell.appendChild(coord);}
-      cell.addEventListener('click',()=>tap(sq));boardEl.appendChild(cell);
-    }
-    turnLabel.textContent=solved?'Puzzle solved':(locked?'Opponent is thinking':(solver==='w'?'White':'Black')+' to play');
-    progressLabel.textContent='';
-  }
-  function tap(sq){if(locked||solved||!state)return;const piece=state.board[sq];const target=legalTargets.find(m=>m.to===sq);if(target){submitMove(target);return;}if(piece&&piece[0]===solver){selected=sq;legalTargets=C.generateLegalMoves(state).filter(m=>m.from===sq);render();return;}selected=-1;legalTargets=[];render();}
-  function submitMove(move){const uci=C.moveToUci(move);const expected=solution[solutionIndex];if(!expected){setFeedback('No move expected here. Load another puzzle.','bad');return;}if(uci!==expected){if(window.GM_SoundFX)window.GM_SoundFX.play('move');setFeedback('Not quite — look for a stronger move. Try again.','bad');selected=-1;legalTargets=[];render();return;}
-    const before=state;state=C.makeMove(state,move);lastMove=move;solutionIndex++;selected=-1;legalTargets=[];hintLevel=0;
-    if(window.GM_SoundFX){const san=C.moveToSan(before,move,C.generateLegalMoves(before));window.GM_SoundFX.play(window.GM_SoundFX.kindFor({san,move}));}
-    setFeedback('Correct move!','good');
-    if(solutionIndex>=solution.length){solved=true;locked=false;analyzeBtn.hidden=false;if(window.GM_SoundFX)window.GM_SoundFX.play('end');setFeedback('Solved! Great calculation. You can analyze the full line on the analysis board.','good');render();return;}
-    locked=true;render();window.setTimeout(()=>{if(!state||solved)return;const reply=C.uciToMove(state,solution[solutionIndex]);if(!reply){setFeedback('The puzzle line could not be continued. Try another puzzle.','bad');locked=false;return;}const beforeReply=state;state=C.makeMove(state,reply);lastMove=reply;solutionIndex++;
-      if(window.GM_SoundFX){const san=C.moveToSan(beforeReply,reply,C.generateLegalMoves(beforeReply));window.GM_SoundFX.play(window.GM_SoundFX.kindFor({san,move:reply}));}
-      if(solutionIndex>=solution.length){solved=true;analyzeBtn.hidden=false;if(window.GM_SoundFX)window.GM_SoundFX.play('end');setFeedback('Solved! Great calculation. You can analyze the full line on the analysis board.','good');}else{locked=false;setFeedback('Your turn — find the next move.');}render();},450);
-  }
-  function revealSolution(){if(!state||!solution.length)return;let guard=0;while(solutionIndex<solution.length&&guard++<20){const m=C.uciToMove(state,solution[solutionIndex]);if(!m)break;state=C.makeMove(state,m);lastMove=m;solutionIndex++;}solved=true;locked=false;analyzeBtn.hidden=false;selected=-1;legalTargets=[];hintLevel=0;setFeedback('Solution shown. You can now analyze the complete line on the analysis board.');render();}
-  async function loadPuzzle(){
-    const id=++requestNo;
-    const angle=theme.value;
-    state=null;puzzleStartState=null;solution=[];solutionIndex=0;selected=-1;legalTargets=[];hintLevel=0;locked=true;solved=false;lastMove=null;analyzeBtn.hidden=true;
-    boardEl.innerHTML='<div class="puzzle-loading">Loading puzzle…</div>';
-    setFeedback(angle?'Loading a puzzle from the selected Lichess theme…':'Loading a fresh mixed puzzle from Lichess…');
-    sideLabel.textContent='Loading puzzle';ratingLabel.textContent='—';turnLabel.textContent='Please wait';progressLabel.textContent='';
-    const urls=[];
-    if(angle) urls.push('https://lichess.org/api/puzzle/next?angle='+encodeURIComponent(angle));
-    else urls.push('https://lichess.org/api/puzzle/next');
-    urls.push('https://lichess.org/api/puzzle/daily');
-    let data=null,lastErr=null;
-    for(const url of urls){
-      try{
-        const controller=new AbortController();
-        const timeout=setTimeout(()=>controller.abort(),12000);
-        let res;
-        try{res=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});}
-        finally{clearTimeout(timeout);}
-        if(!res.ok)throw Error('HTTP '+res.status);
-        data=await res.json();
-        if(data&&data.puzzle&&data.puzzle.solution&&data.puzzle.solution.length)break;
-        data=null;
-      }catch(e){lastErr=e;}
-      if(id!==requestNo)return;
-    }
-    if(id!==requestNo)return;
-    try{if(!data)throw lastErr||Error('Puzzle service unavailable');const p=data.puzzle||data;const pos=buildInitialPosition(data);const line=(p.solution||[]).map(x=>String(x).toLowerCase());if(!line.length)throw Error('Puzzle solution missing');state=pos;puzzleStartState=JSON.parse(JSON.stringify(pos));solver=state.turn;flipped=solver==='b';solution=line;sideLabel.textContent=(p.themes||[]).slice(0,3).join(' · ')||'Lichess puzzle';ratingLabel.textContent='Rating '+(p.rating||'—');locked=false;setFeedback('Find the best move. Select a piece, then its destination.');render();
-    }catch(e){boardEl.innerHTML='<div class="puzzle-loading">Could not load a puzzle. Check your connection and tap New puzzle.</div>';setFeedback('Could not reach Lichess. Check your connection, then tap New puzzle to retry.','bad');sideLabel.textContent='Offline';turnLabel.textContent='Connection needed';}
-  }
-  open.addEventListener('click',()=>showPuzzles(!page.classList.contains('active')));back.addEventListener('click',()=>showPuzzles(false));
-  theme.addEventListener('change',loadPuzzle);document.getElementById('reloadPuzzleFrame').addEventListener('click',loadPuzzle);nextBtn.addEventListener('click',loadPuzzle);
-  hintBtn.addEventListener('click',()=>{if(!state||solved||!solution[solutionIndex])return;hintLevel=Math.min(2,hintLevel+1);const u=solution[solutionIndex];setFeedback(hintLevel===1?'Hint: the highlighted square contains the piece you should move.':'Hint: move '+u.slice(0,2)+' to '+u.slice(2,4)+'.');render();});
-  solutionBtn.addEventListener('click',revealSolution);
-  analyzeBtn.addEventListener('click',()=>{if(!puzzleStartState||!solution.length||!window.GM_AnalyzePuzzle)return;window.GM_AnalyzePuzzle(puzzleStartState,solution.slice());});
-})();
-</script>
-
 </body>
 </html>
