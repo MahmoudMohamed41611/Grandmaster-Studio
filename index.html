@@ -2620,12 +2620,11 @@
       return { label: "Best", badge: "★", cls: "c-best", acc: 100 };
     }
 
-    // In completely won positions a centipawn drop matters less
-    const loss = winAfter >= 92 ? 0 : cpLoss;
-    if (winLoss <= 1.5 && loss <= 20) return { label: "Excellent", badge: "👍", cls: "c-excellent", acc: 93 };
-    if (winLoss <= 4 && loss <= 45) return { label: "Good", badge: "✓", cls: "c-good", acc: 80 };
-    if (winLoss <= 9 && loss <= 100) return { label: "Inaccuracy", badge: "?!", cls: "c-inaccuracy", acc: 58 };
-    if (winLoss <= 18 && loss <= 220) return { label: "Mistake", badge: "?", cls: "c-mistake", acc: 30 };
+    // Chess.com expected-points cutoffs, judged on winning chances only
+    if (winLoss <= 2) return { label: "Excellent", badge: "👍", cls: "c-excellent", acc: 95 };
+    if (winLoss <= 5) return { label: "Good", badge: "✓", cls: "c-good", acc: 84 };
+    if (winLoss <= 10) return { label: "Inaccuracy", badge: "?!", cls: "c-inaccuracy", acc: 64 };
+    if (winLoss <= 20) return { label: "Mistake", badge: "?", cls: "c-mistake", acc: 36 };
     return { label: "Blunder", badge: "??", cls: "c-blunder", acc: 0 };
   }
 
