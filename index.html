@@ -2606,7 +2606,7 @@
     // Brilliant: top engine move + real sacrifice + still clearly better after the best defence,
     // and no other move was already winning easily. Needs a real Stockfish search.
     if ((isEngineBest || playedVsBestRaw <= 10) &&
-        engineDepth >= 14 &&
+        engineDepth >= 10 &&
         typeof secondBestRaw === "number" && secondBestRaw < 300 &&
         cpAfterMover >= 150 &&
         isSacrificeMove(stateBefore, move)) {
@@ -3749,7 +3749,7 @@
     goToPly(newPly);
 
     if (!Game.active) {
-      const targetDepth = Math.max(16, getSelectedTargetDepth());
+      const targetDepth = getSelectedTargetDepth();
       const beforeAnalysis = await evaluateHybridPosition(stBefore, {
         depth: targetDepth,
         multipv: 2,
@@ -4150,7 +4150,7 @@
     const btn = document.getElementById("btnAnalyze");
     const status = document.getElementById("engineStatus");
     btn.disabled = true;
-    const reviewDepth = Math.max(16, getSelectedTargetDepth());
+    const reviewDepth = getSelectedTargetDepth();
 
     try {
       await sfEngine.newGame();
