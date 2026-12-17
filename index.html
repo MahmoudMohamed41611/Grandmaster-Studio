@@ -1080,6 +1080,32 @@
     .marker-style-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .marker-style-btn.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 800; }
   </style>
+<script>
+// Parse each piece SVG once, then clone it: much cheaper board redraws on phones
+(function () {
+  const cache = new Map();
+  window.gmPiece = (wrap, svg) => {
+    let t = cache.get(svg);
+    if (!t) { t = document.createElement("template"); t.innerHTML = svg; cache.set(svg, t); }
+    wrap.appendChild(t.content.cloneNode(true));
+  };
+  // Slide the moved piece (compositor-only transform animation)
+  window.gmSlide = (board, move) => {
+    if (!move) { board.gmAnim = null; return; }
+    if (!board.gmAnim || board.gmAnim.move !== move) board.gmAnim = { move, start: window.gmDropped ? 0 : performance.now() };
+    const elapsed = performance.now() - board.gmAnim.start;
+    if (elapsed >= 160) return;
+    const from = board.querySelector(`[data-sq="${move.from}"]`), to = board.querySelector(`[data-sq="${move.to}"]`);
+    const piece = to?.querySelector(".piece, .puzzle-piece");
+    if (!from || !piece || !piece.animate) return;
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    to.style.overflow = "visible";
+    to.style.zIndex = "6";
+    const anim = piece.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: 160, easing: "ease-out" });
+    anim.currentTime = elapsed;
+  };
+})();
+</script>
 </head>
 <body>
 
@@ -1090,10 +1116,12 @@
   </div>
   <div class="header-actions">
     <select id="depthSelect" title="Stockfish 19 Lite search depth (higher depths take longer)" aria-label="Target Search Depth">
-      <option value="10" selected>Depth 10 (Fast)</option>
+      <option value="10">Depth 10 (Fast)</option>
       <option value="12">Depth 12 (Balanced)</option>
-      <option value="14">Depth 14 (Deep)</option>
+      <option value="14" selected>Depth 14 (Deep)</option>
       <option value="16">Depth 16 (Very Deep)</option>
+      <option value="18">Depth 18 (Expert)</option>
+      <option value="20">Depth 20 (Max)</option>
     </select>
     <button type="button" id="btnEventsPage" aria-pressed="false">♟ Events &amp; WCC</button>
     <button type="button" id="btnPuzzlesPage" aria-pressed="false">🧩 Puzzles</button>
@@ -1195,7 +1223,7 @@
     <div class="eval-chart-box">
       <div class="eval-chart-header">
         <span>Evaluation Advantage Graph (Click any move)</span>
-        <span id="chartDepthLabel">Depth 10</span>
+        <span id="chartDepthLabel">Depth 14</span>
       </div>
       <svg id="evalGraph" viewBox="0 0 400 60" preserveAspectRatio="none"></svg>
     </div>
@@ -1542,6 +1570,17 @@
               <span>Highlight origin and destination squares of the previous move</span>
             </div>
             <button type="button" id="toggleLastMoveBtn" class="btn-mini primary">Shown</button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <strong>Piece Movement</strong>
+              <span>How to move and capture pieces</span>
+            </div>
+            <select id="moveMethodSelect" class="btn-mini" aria-label="Piece movement method">
+              <option value="both">Click or Drag</option>
+              <option value="click">Click only</option>
+              <option value="drag">Drag only</option>
+            </select>
           </div>
         </div>
         <div class="marker-style-row" role="group" aria-label="Legal move marker style">
@@ -2026,6 +2065,8 @@
   }
 
   function analyzeFallbackMultiPV(state, depth = 3) {
+    // runs on the UI thread, so keep it shallow on phones
+    if (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) depth = 2;
     const legal = generateLegalMoves(state);
     if (legal.length === 0) {
       const check = inCheck(state, state.turn);
@@ -2140,6 +2181,7 @@
   ];
 
   const DEFAULT_PREFS = {
+    moveMethod: "both",
     themeId: "green",
     pieceSetId: "staunton",
     showCoords: true,
@@ -2175,6 +2217,9 @@
     document.documentElement.style.setProperty("--sq-dark", theme.dark);
     window.GM_PIECE_SVG = pSet.pieces;
 
+    document.body.dataset.moveMethod = prefs.moveMethod || "both";
+    const moveSelect = document.getElementById("moveMethodSelect");
+    if (moveSelect) moveSelect.value = document.body.dataset.moveMethod;
     document.body.classList.toggle("hide-coords", !prefs.showCoords);
     document.body.classList.toggle("hide-last-move", !prefs.showLastMove);
     document.body.classList.remove("marker-glow", "marker-minimal");
@@ -2321,6 +2366,12 @@
       applyCustomization(false);
     });
 
+    document.getElementById("moveMethodSelect")?.addEventListener("change", (e) => {
+      prefs.moveMethod = e.target.value;
+      savePrefs(prefs);
+      applyCustomization(false);
+    });
+
     document.getElementById("toggleLastMoveBtn")?.addEventListener("click", () => {
       prefs.showLastMove = !prefs.showLastMove;
       savePrefs(prefs);
@@ -2390,8 +2441,13 @@
 
   const evalCache = new Map();
 
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    document.getElementById("depthSelect").value = "12";
+    document.getElementById("chartDepthLabel").textContent = "Depth 12";
+  }
+
   function getSelectedTargetDepth() {
-    const val = parseInt(document.getElementById("depthSelect")?.value || "10", 10);
+    const val = parseInt(document.getElementById("depthSelect")?.value || "14", 10);
     return Number.isFinite(val) ? Math.max(8, Math.min(20, val)) : 10;
   }
 
@@ -2420,6 +2476,35 @@
   }
 
   const ECO_BOOK = [
+    { eco: "B21", name: "Sicilian: Smith-Morra Gambit", moves: ["e4","c5","d4","cxd4","c3","dxc3","Nxc3","Nc6","Nf3","d6","Bc4","e6","O-O","Nf6","Qe2","Be7","Rd1"] },
+    { eco: "B21", name: "Smith-Morra Gambit Accepted", moves: ["e4","c5","d4","cxd4","c3","dxc3","Nxc3","Nc6","Nf3","e6","Bc4","a6","O-O","Nge7"] },
+    { eco: "B21", name: "Smith-Morra Gambit Accepted", moves: ["e4","c5","d4","cxd4","c3","dxc3","Nxc3","e6","Nf3","Nc6","Bc4","Qc7","O-O","Nf6","Qe2"] },
+    { eco: "B21", name: "Smith-Morra Gambit Accepted", moves: ["e4","c5","d4","cxd4","c3","dxc3","Nxc3","g6","Nf3","Bg7","Bc4","Nc6"] },
+    { eco: "B22", name: "Smith-Morra Gambit Declined", moves: ["e4","c5","d4","cxd4","c3","Nf6","e5","Nd5","Nf3","Nc6"] },
+    { eco: "B22", name: "Smith-Morra Declined: d5", moves: ["e4","c5","d4","cxd4","c3","d5","exd5","Qxd5","cxd4","Nc6","Nf3","Bg4"] },
+    { eco: "C30", name: "King's Gambit Declined", moves: ["e4","e5","f4","Bc5","Nf3","d6"] },
+    { eco: "C33", name: "King's Gambit Accepted", moves: ["e4","e5","f4","exf4","Nf3","g5","h4","g4","Ne5"] },
+    { eco: "C33", name: "King's Bishop Gambit", moves: ["e4","e5","f4","exf4","Bc4","Qh4+","Kf1"] },
+    { eco: "C21", name: "Danish Gambit", moves: ["e4","e5","d4","exd4","c3","dxc3","Bc4","cxb2","Bxb2"] },
+    { eco: "C44", name: "Scotch Gambit", moves: ["e4","e5","Nf3","Nc6","d4","exd4","Bc4","Nf6","e5","d5"] },
+    { eco: "C51", name: "Evans Gambit", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","b4","Bxb4","c3","Ba5","d4","exd4","O-O"] },
+    { eco: "C57", name: "Two Knights: Fried Liver Attack", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6","Ng5","d5","exd5","Nxd5","Nxf7","Kxf7","Qf3+","Ke6","Nc3"] },
+    { eco: "C58", name: "Two Knights: Main Line", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6","Ng5","d5","exd5","Na5","Bb5+","c6","dxc6","bxc6"] },
+    { eco: "C25", name: "Vienna Gambit", moves: ["e4","e5","Nc3","Nf6","f4","d5","fxe5","Nxe4","Nf3"] },
+    { eco: "C40", name: "Latvian Gambit", moves: ["e4","e5","Nf3","f5"] },
+    { eco: "C40", name: "Elephant Gambit", moves: ["e4","e5","Nf3","d5"] },
+    { eco: "B01", name: "Scandinavian: Icelandic Gambit", moves: ["e4","d5","exd5","Nf6","c4","e6"] },
+    { eco: "B20", name: "Sicilian: Wing Gambit", moves: ["e4","c5","b4","cxb4","a3"] },
+    { eco: "B22", name: "Sicilian: Alapin", moves: ["e4","c5","c3","Nf6","e5","Nd5","d4","cxd4"] },
+    { eco: "C00", name: "French: Advance", moves: ["e4","e6","d4","d5","e5","c5","c3","Nc6","Nf3","Qb6"] },
+    { eco: "B12", name: "Caro-Kann: Advance", moves: ["e4","c6","d4","d5","e5","Bf5","Nf3","e6","Be2"] },
+    { eco: "D00", name: "Blackmar-Diemer Gambit", moves: ["d4","d5","e4","dxe4","Nc3","Nf6","f3","exf3","Nxf3"] },
+    { eco: "D08", name: "Albin Countergambit", moves: ["d4","d5","c4","e5","dxe5","d4","Nf3","Nc6"] },
+    { eco: "A51", name: "Budapest Gambit", moves: ["d4","Nf6","c4","e5","dxe5","Ng4"] },
+    { eco: "A57", name: "Benko Gambit", moves: ["d4","Nf6","c4","c5","d5","b5","cxb5","a6"] },
+    { eco: "A40", name: "Englund Gambit", moves: ["d4","e5","dxe5","Nc6","Nf3","Qe7"] },
+    { eco: "D02", name: "London System", moves: ["d4","d5","Bf4","Nf6","e3","c5","c3","Nc6","Nd2","e6","Ngf3"] },
+    { eco: "A02", name: "From's Gambit", moves: ["f4","e5","fxe5","d6","exd6","Bxd6"] },
     { eco: "A00", name: "King's Pawn / Irregular Opening", moves: ["e4"] },
     { eco: "A00", name: "Queen's Pawn Opening", moves: ["d4"] },
     { eco: "A04", name: "Réti Opening", moves: ["Nf3"] },
@@ -2637,6 +2722,7 @@
       this.activeSearch = null;
       this.queue = Promise.resolve();
       this._bootPromise = null;
+      this.hash = window.matchMedia("(pointer: coarse)").matches ? 16 : 64;
     }
 
     async bootRealStockfish() {
@@ -2736,7 +2822,7 @@
             } else if (line === "uciok") {
               uciOkSeen = true;
               worker.postMessage("setoption name Threads value 1");
-              worker.postMessage("setoption name Hash value 32");
+              worker.postMessage(`setoption name Hash value ${this.hash}`);
               worker.postMessage("setoption name UCI_ShowWDL value true");
               worker.postMessage("isready");
             } else if (line === "readyok") {
@@ -2839,7 +2925,7 @@
     }
 
     stopCurrent() {
-      if (this.activeSearch && this.worker) {
+      if (this.activeSearch && this.worker && !this.activeSearch.background) {
         this.activeSearch.interrupted = true;
         this.worker.postMessage("stop");
       }
@@ -2855,9 +2941,10 @@
       return this.queue;
     }
 
-    analyze(state, { depth = 10, multipv = 3, onProgress = null } = {}) {
+    analyze(state, { depth = 10, multipv = 3, onProgress = null, background = false, isStale = null } = {}) {
       if (!this.ready || !this.worker) {
-        return Promise.resolve(analyzeFallbackMultiPV(state, 3));
+        // let the move paint before the slow fallback blocks the page
+        return new Promise(r => setTimeout(() => r(analyzeFallbackMultiPV(state, 3)), 250));
       }
 
       const legalCount = generateLegalMoves(state).length;
@@ -2876,8 +2963,14 @@
       const actualMpv = Math.min(multipv, legalCount);
 
       this.queue = this.queue.then(() => new Promise((resolve) => {
+        // Skip positions the user has already navigated away from
+        if (isStale && isStale()) {
+          resolve({ source: "", depth: 0, whiteEval: 0, bestMove: null, lines: [], interrupted: true });
+          return;
+        }
         const fen = stateToFen(state);
-        this.activeSearch = {
+        const job = this.activeSearch = {
+          background,
           state,
           targetDepth: depth,
           bestDepth: 0,
@@ -2885,7 +2978,7 @@
           onProgress,
           interrupted: false,
           resolve: (res) => {
-            res.interrupted = !!this.activeSearch?.interrupted;
+            res.interrupted = job.interrupted;
             resolve(res);
           }
         };
@@ -2893,7 +2986,6 @@
         this.worker.postMessage(`setoption name MultiPV value ${actualMpv}`);
         this.worker.postMessage(`position fen ${fen}`);
         this.worker.postMessage(`go depth ${depth}`);
-        const job = this.activeSearch;
         setTimeout(() => {
           if (this.activeSearch !== job) return;
           this.worker?.postMessage("stop");
@@ -2902,7 +2994,7 @@
             job.resolve(analyzeFallbackMultiPV(state, 3));
             this.activeSearch = null;
           }, 2000);
-        }, 30000);
+        }, 60000);
       }));
 
       return this.queue;
@@ -2910,6 +3002,107 @@
   }
 
   const sfEngine = new RealStockfishController();
+
+  // Lichess cloud evaluations: instant and very deep for known positions
+  let cloudPausedUntil = 0;
+  let cloudMisses = 0;
+  let cloudQueue = Promise.resolve();
+  const CASTLE_UCI = { e1h1: "e1g1", e1a1: "e1c1", e8h8: "e8g8", e8a8: "e8c8" };
+
+  function fetchCloudEval(state, depth, multipv, isStale) {
+    const run = async () => {
+      if (Date.now() < cloudPausedUntil || (isStale && isStale())) return null;
+      const wanted = Math.min(multipv, generateLegalMoves(state).length);
+      if (!wanted) return null;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 1500);
+      try {
+        const res = await fetch(`https://lichess.org/api/cloud-eval?fen=${encodeURIComponent(stateToFen(state))}&multiPv=${wanted}`, { signal: controller.signal });
+        if (res.status === 429) { cloudPausedUntil = Date.now() + 60000; return null; }
+        const data = res.ok ? await res.json() : null;
+        if (!data || data.depth < depth || !data.pvs || data.pvs.length < wanted) {
+          if (++cloudMisses >= 6) { cloudMisses = 0; cloudPausedUntil = Date.now() + 30000; }
+          return null;
+        }
+        cloudMisses = 0;
+        const sign = state.turn === "w" ? 1 : -1;
+        const lines = data.pvs.map(pv => {
+          let cur = state;
+          const tokens = [];
+          for (let uci of pv.moves.split(" ").slice(0, 8)) {
+            const piece = cur.board[nameToSq(uci.slice(0, 2))];
+            if (piece && piece[1].toLowerCase() === "k") uci = CASTLE_UCI[uci] || uci;
+            const m = uciToMove(cur, uci);
+            if (!m) break;
+            tokens.push(uci);
+            cur = makeMove(cur, m);
+          }
+          if (!tokens.length) return null;
+          const whiteCp = pv.mate !== undefined
+            ? Math.sign(pv.mate) * (20000 - Math.min(99, Math.abs(pv.mate)) * 100)
+            : pv.cp;
+          return {
+            depth: data.depth, move: uciToMove(state, tokens[0]), uci: tokens[0], pvUci: tokens,
+            san: uciLineToSanText(state, tokens, 6), rawScore: whiteCp * sign, whiteCp, whiteWdl: null
+          };
+        }).filter(Boolean);
+        if (lines.length < wanted) return null;
+        return {
+          source: `Lichess Cloud (d${data.depth})`, depth: data.depth, whiteEval: lines[0].whiteCp,
+          whiteWdl: null, bestMove: lines[0].move, lines
+        };
+      } catch (_) {
+        cloudPausedUntil = Date.now() + 30000;
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    const result = cloudQueue.then(run);
+    cloudQueue = result.catch(() => null);
+    return result;
+  }
+
+  // Analyse all game positions up front, several engines in parallel
+  async function prefetchReview(positions, depth, onCount) {
+    const multipv = 2;
+    let done = 0;
+    const pending = [];
+    cloudPausedUntil = 0;
+    cloudMisses = 0;
+    for (const st of positions) {
+      const key = `${stateToFen(st)}|d${depth}|m${multipv}`;
+      if (evalCache.has(key)) { onCount(++done); continue; }
+      const cloud = await fetchCloudEval(st, depth, multipv);
+      if (cloud) { evalCache.set(key, cloud); onCount(++done); }
+      else pending.push({ st, key });
+    }
+    if (!pending.length || !sfEngine.ready) return;
+
+    const cores = navigator.hardwareConcurrency || 2;
+    const phone = window.matchMedia("(pointer: coarse)").matches;
+    const size = Math.max(1, Math.min(phone ? 1 : 4, cores - 1, pending.length));
+    const helpers = Array.from({ length: size - 1 }, () => {
+      const e = new RealStockfishController();
+      e.hash = 32;
+      return e;
+    });
+    let next = 0;
+    const work = async (engine) => {
+      if (!(await engine.bootRealStockfish())) return;
+      while (next < pending.length) {
+        const { st, key } = pending[next++];
+        const res = await engine.analyze(st, { depth, multipv, background: true });
+        if (!res.interrupted && res.depth >= depth) evalCache.set(key, res);
+        onCount(++done);
+      }
+    };
+    try {
+      await Promise.all([sfEngine, ...helpers].map(work));
+    } finally {
+      helpers.forEach(e => e.worker?.terminate());
+    }
+  }
 
   async function evaluateHybridPosition(state, { depth = 10, multipv = 3, background = false, onProgress = null } = {}) {
     const fen = stateToFen(state);
@@ -2922,10 +3115,19 @@
       sfEngine.stopCurrent();
     }
     const myToken = navToken;
+    const isStale = background ? null : () => myToken !== navToken;
+
+    const cloud = await fetchCloudEval(state, depth, multipv, isStale);
+    if (cloud) {
+      evalCache.set(cacheKey, cloud);
+      return isStale && isStale() ? { ...cloud, stale: true } : cloud;
+    }
 
     const result = await sfEngine.analyze(state, {
       depth,
       multipv,
+      background,
+      isStale,
       onProgress: (prog) => {
         if (!background && myToken !== navToken) return;
         if (onProgress) onProgress(prog);
@@ -3628,7 +3830,8 @@
       if (piece) {
         const pWrap = document.createElement("div");
         pWrap.className = "piece";
-        pWrap.innerHTML = pieceMap[piece] || "";
+        sqDiv.classList.add("has-piece");
+        gmPiece(pWrap, pieceMap[piece] || "");
         sqDiv.appendChild(pWrap);
       }
 
@@ -3646,9 +3849,12 @@
         sqDiv.appendChild(hint);
       }
 
-      sqDiv.addEventListener("click", () => handleSquareTap(sq));
+      sqDiv.dataset.sq = sq;
+      sqDiv.gmTap = () => handleSquareTap(sq);
+      sqDiv.addEventListener("click", () => { if (document.body.dataset.moveMethod !== "drag") handleSquareTap(sq); });
       boardGrid.appendChild(sqDiv);
     }
+    gmSlide(boardGrid, lastMove);
 
     document.getElementById("topIcon").textContent = flipped ? "⬜" : "⬛";
     document.getElementById("topName").textContent = flipped ? "White" : "Black";
@@ -4153,6 +4359,9 @@
 
     try {
       await sfEngine.newGame();
+      await prefetchReview(states, reviewDepth, (n) => {
+        status.textContent = `Analyzing ${n}/${states.length} (d${reviewDepth})...`;
+      });
       let prevAnalysis = await evaluateHybridPosition(states[0], { depth: reviewDepth, multipv: 2, background: true });
       for (let i = 0; i < movesHistory.length; i++) {
         status.textContent = `Reviewing ${i + 1}/${movesHistory.length} (d${reviewDepth})...`;
@@ -4770,12 +4979,16 @@
         if (piece) {
           const span = document.createElement("span");
           span.className = "puzzle-piece";
-          span.innerHTML = pieceMap[piece] || "";
+          btn.classList.add("has-piece");
+          gmPiece(span, pieceMap[piece] || "");
           btn.appendChild(span);
         }
-        btn.onclick = () => onSquareClick(sq);
+        btn.dataset.sq = sq;
+        btn.gmTap = () => onSquareClick(sq);
+        btn.onclick = (e) => { if (document.body.dataset.moveMethod !== "drag" || e.detail === 0) onSquareClick(sq); };
         boardEl.appendChild(btn);
       }
+      gmSlide(boardEl, lastMove);
     }
 
     function updateLabels() {
@@ -5055,5 +5268,105 @@
 })();
 </script>
 
+<style>
+  body:not([data-move-method="click"]) .square.has-piece,
+  body:not([data-move-method="click"]) .native-puzzle-square.has-piece { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+  .gm-drag-ghost { left: 0; top: 0; will-change: transform; position: fixed; z-index: 10000; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  .gm-drag-ghost svg { width: 90%; height: 90%; }
+  .gm-drag-halo { position: fixed; left: 0; top: 0; z-index: 9999; border-radius: 50%; background: rgba(0, 0, 0, 0.22); pointer-events: none; will-change: transform; }
+</style>
+<script>
+(function () {
+  let drag = null, swallow = null;
+  const SQUARE = ".square[data-sq], .native-puzzle-square[data-sq]";
+  const PIECE = ".piece, .puzzle-piece";
+  const cell = (board, sq) => board.querySelector(`[data-sq="${sq}"]`);
+  const isTarget = (el) => el.classList.contains("target") || !!el.querySelector(".legal-dot, .legal-ring");
+
+  function cleanup() {
+    if (!drag) return;
+    drag.ghost?.remove();
+    drag.halo?.remove();
+    const piece = cell(drag.board, drag.sq)?.querySelector(PIECE);
+    if (piece) piece.style.opacity = "";
+    drag = null;
+  }
+
+  // Square under the pointer, from the board rectangle (no hit testing per frame)
+  function squareAt(x, y) {
+    const r = drag.rect, size = r.width / 8;
+    const col = Math.floor((x - r.left) / size), row = Math.floor((y - r.top) / size);
+    return col < 0 || col > 7 || row < 0 || row > 7 ? null : { el: drag.board.querySelectorAll(SQUARE)[row * 8 + col], col, row, size };
+  }
+
+  function place(e) {
+    const s = drag.size;
+    drag.ghost.style.transform = `translate3d(${e.clientX - s / 2}px, ${e.clientY - s / 2}px, 0) scale(1.15)`;
+    const at = squareAt(e.clientX, e.clientY);
+    drag.halo.style.display = at ? "block" : "none";
+    if (at) drag.halo.style.transform = `translate3d(${drag.rect.left + (at.col - 0.5) * s}px, ${drag.rect.top + (at.row - 0.5) * s}px, 0)`;
+  }
+
+  document.addEventListener("pointerdown", (e) => {
+    swallow = null;
+    if (document.body.dataset.moveMethod === "click" || !e.isPrimary || e.button !== 0) return;
+    let el = e.target.closest?.(SQUARE);
+    if (!el || !el.querySelector(PIECE) || isTarget(el)) return;
+    cleanup();
+    const board = el.parentElement, sq = el.dataset.sq;
+    const wasSelected = el.classList.contains("selected");
+    if (!wasSelected) el.gmTap();           // dots appear as soon as you touch
+    el = cell(board, sq);
+    if (!el || !el.classList.contains("selected")) { swallow = { sq, until: performance.now() + 500 }; return; }
+    drag = { board, sq, wasSelected, id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+
+  document.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 3) return;
+      const el = cell(drag.board, drag.sq);
+      const piece = el?.querySelector(PIECE);
+      if (!piece) { drag = null; return; }
+      drag.rect = drag.board.getBoundingClientRect();
+      drag.size = drag.rect.width / 8;
+      drag.halo = document.createElement("div");
+      drag.halo.className = "gm-drag-halo";
+      drag.halo.style.width = drag.halo.style.height = drag.size * 2 + "px";
+      drag.ghost = document.createElement("div");
+      drag.ghost.className = "gm-drag-ghost";
+      drag.ghost.style.width = drag.ghost.style.height = drag.size + "px";
+      drag.ghost.appendChild(piece.firstElementChild.cloneNode(true));
+      document.body.append(drag.halo, drag.ghost);
+      piece.style.opacity = "0";
+    }
+    place(e);
+  });
+
+  document.addEventListener("pointerup", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { board, sq, ghost, wasSelected } = drag;
+    const to = ghost ? squareAt(e.clientX, e.clientY)?.el : null;
+    cleanup();
+    swallow = { sq, until: performance.now() + 500 };
+    const from = cell(board, sq);
+    if (!from || !from.classList.contains("selected")) return;
+    if (!ghost) { if (wasSelected) from.gmTap(); return; }   // second tap deselects
+    if (to && isTarget(to)) {
+      window.gmDropped = true;
+      try { to.gmTap(); } finally { window.gmDropped = false; }
+    } else if (document.body.dataset.moveMethod === "drag") from.gmTap();
+  });
+
+  document.addEventListener("pointercancel", cleanup);
+  document.addEventListener("dragstart", (e) => { if (e.target.closest?.(SQUARE)) e.preventDefault(); });
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest?.(SQUARE);
+    if (swallow && el && el.dataset.sq === swallow.sq && performance.now() < swallow.until) {
+      swallow = null; e.stopPropagation(); e.preventDefault();
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
