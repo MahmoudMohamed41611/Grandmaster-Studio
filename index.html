@@ -862,6 +862,9 @@
     .bot-card.selected { border-color: var(--accent); }
     .bot-card .bot-name { font-weight: 800; font-size: 16px; }
     .bot-card .bot-sub { color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
+    .bot-list { max-height: 36vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; -webkit-overflow-scrolling: touch; }
+    .bot-tier { font-size: 11px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px; }
+    .c960-input { width: 100%; margin-top: 8px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card); color: inherit; font-size: 14px; box-sizing: border-box; }
     .seg { display: flex; flex-wrap: wrap; gap: 6px; }
     .seg button { flex: 1; min-width: 60px; padding: 9px 6px; font-size: 13px; }
     .seg button.active { background: var(--accent); color: #10150a; border-color: var(--accent); font-weight: 800; }
@@ -1097,7 +1100,7 @@
     if (elapsed >= 160) return;
     const from = board.querySelector(`[data-sq="${move.from}"]`), to = board.querySelector(`[data-sq="${move.to}"]`);
     const piece = to?.querySelector(".piece, .puzzle-piece");
-    if (!from || !piece || !piece.animate) return;
+    if (!from || !piece || !piece.animate || move.rookFrom !== undefined) return;
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     to.style.overflow = "visible";
     to.style.zIndex = "6";
@@ -1106,6 +1109,32 @@
   };
 })();
 </script>
+<style>
+  .move-explain { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); font-size: 14px; line-height: 1.5; }
+  .move-explain .ex-title { font-weight: 700; margin-bottom: 4px; }
+  .move-explain .ex-list { margin: 4px 0 6px; padding-inline-start: 20px; }
+  .move-explain .ex-list li { margin: 2px 0; }
+  .move-explain .ex-eval { color: var(--text-muted); font-size: 13px; }
+  .profile-card { margin: 12px 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+  .pf-title { font-weight: 800; font-size: 15px; margin-bottom: 8px; }
+  .pf-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 720px) { .pf-grid { grid-template-columns: 1fr 1fr; } }
+  .pf-side { padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+  .pf-side.mine { border-color: var(--accent); }
+  .pf-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .pf-style { color: var(--text-muted); font-size: 12.5px; margin-bottom: 8px; }
+  .pf-row { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .pf-row b { text-align: end; }
+  .pf-bar { height: 8px; border-radius: 6px; background: rgba(127,127,127,0.25); overflow: hidden; }
+  .pf-bar i { display: block; height: 100%; background: #7fa650; }
+  .pf-bar i.weak { background: #ca3431; }
+  .pf-bar i.strong { background: #81b64c; }
+  .pf-weak { margin-top: 8px; font-weight: 700; font-size: 13.5px; }
+  .pf-strong, .pf-fact { font-size: 13px; margin-top: 3px; color: var(--text-muted); }
+  .pf-tips { margin: 8px 0 0; padding-inline-start: 18px; font-size: 13px; }
+  .pf-tips li { margin: 3px 0; }
+  .pf-history { margin-top: 10px; font-size: 13px; font-weight: 600; }
+</style>
 </head>
 <body>
 
@@ -1218,6 +1247,8 @@
       <span>Tap any piece on the board to move, or paste a PGN below.</span>
     </div>
 
+    <div class="move-explain" id="moveExplain" hidden></div>
+
     <div class="moves-list" id="movesList"></div>
 
     <div class="eval-chart-box">
@@ -1235,6 +1266,8 @@
       <div class="sum-box"><div style="color:#f7c631;font-weight:800">?! / ?</div><div id="cntMistake">0</div></div>
       <div class="sum-box"><div style="color:#ca3431;font-weight:800">??</div><div id="cntBlunder">0</div></div>
     </div>
+
+    <section class="profile-card" id="profilePanel" hidden></section>
 
     <div class="pgn-box">
       <textarea id="pgnInput" placeholder="Paste PGN here (e.g., 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6...)"></textarea>
@@ -1582,6 +1615,17 @@
               <option value="drag">Drag only</option>
             </select>
           </div>
+          <div class="toggle-row">
+            <div>
+              <strong>Explanation language</strong>
+              <span>Language of move explanations and profile</span>
+            </div>
+            <select id="explainLangSelect" class="btn-mini" aria-label="Explanation language">
+              <option value="auto">Auto</option>
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+            </select>
+          </div>
         </div>
         <div class="marker-style-row" role="group" aria-label="Legal move marker style">
           <button type="button" class="btn-mini marker-style-btn active" data-marker="classic">Classic Dots</button>
@@ -1631,7 +1675,45 @@
       castling: { ...s.castling },
       ep: s.ep,
       halfmove: s.halfmove,
-      fullmove: s.fullmove
+      fullmove: s.fullmove,
+      ...(s.c960 ? { c960: true, c960n: s.c960n, rooks: s.rooks } : null)
+    };
+  }
+
+  // Chess960 start position from its Scharnagl number (0..959; 518 = standard)
+  function chess960Back(n) {
+    const r = Array(8).fill(null);
+    r[(n % 4) * 2 + 1] = "B"; n = Math.floor(n / 4);
+    r[(n % 4) * 2] = "B"; n = Math.floor(n / 4);
+    const qi = n % 6; n = Math.floor(n / 6);
+    let free = [0,1,2,3,4,5,6,7].filter(i => !r[i]);
+    r[free[qi]] = "Q";
+    free = [0,1,2,3,4,5,6,7].filter(i => !r[i]);
+    const [a, b] = [[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]][n];
+    r[free[a]] = "N"; r[free[b]] = "N";
+    free = [0,1,2,3,4,5,6,7].filter(i => !r[i]);
+    r[free[0]] = "R"; r[free[1]] = "K"; r[free[2]] = "R";
+    return r;
+  }
+
+  function createChess960State(n) {
+    n = Number.isInteger(n) && n >= 0 && n < 960 ? n : Math.floor(Math.random() * 960);
+    const back = chess960Back(n);
+    const board = Array(64).fill(null);
+    for (let c = 0; c < 8; c++) {
+      board[c] = "b" + back[c];
+      board[8 + c] = "bP";
+      board[48 + c] = "wP";
+      board[56 + c] = "w" + back[c];
+    }
+    const k = back.indexOf("K");
+    const q = back.indexOf("R"), kr = back.lastIndexOf("R");
+    return {
+      board, turn: "w",
+      castling: { wK: true, wQ: true, bK: true, bQ: true },
+      ep: -1, halfmove: 0, fullmove: 1,
+      c960: true, c960n: n,
+      rooks: { wQ: 56 + q, wK: 56 + kr, bQ: q, bK: kr }
     };
   }
 
@@ -1798,7 +1880,21 @@
             }
           }
         }
-        if (us === "w" && sq === 60) {
+        if (state.c960 && state.rooks) {
+          // Chess960: king "captures" its own castling rook (same as UCI_Chess960)
+          const base = us === "w" ? 56 : 0;
+          for (const side of ["K", "Q"]) {
+            if (!state.castling[us + side]) continue;
+            const rSq = state.rooks[us + side];
+            if (b[rSq] !== us + "R" || sq === rSq || Math.floor(sq / 8) !== Math.floor(rSq / 8)) continue;
+            const kDest = base + (side === "K" ? 6 : 2), rDest = base + (side === "K" ? 5 : 3);
+            const lo = Math.min(sq, rSq, kDest, rDest), hi = Math.max(sq, rSq, kDest, rDest);
+            let ok = true;
+            for (let x = lo; x <= hi && ok; x++) if (b[x] && x !== sq && x !== rSq) ok = false;
+            for (let x = Math.min(sq, kDest); x <= Math.max(sq, kDest) && ok; x++) if (isSquareAttacked(b, x, them)) ok = false;
+            if (ok) moves.push({ from: sq, to: rSq, castle: side, rookFrom: rSq });
+          }
+        } else if (us === "w" && sq === 60) {
           if (state.castling.wK && !b[61] && !b[62] && b[63] === "wR" &&
               !isSquareAttacked(b, 60, "b") && !isSquareAttacked(b, 61, "b") && !isSquareAttacked(b, 62, "b")) {
             moves.push({ from: 60, to: 62, castle: "K" });
@@ -1845,6 +1941,22 @@
     const them = us === "w" ? "b" : "w";
     const piece = next.board[move.from];
 
+    if (move.castle && state.c960 && move.rookFrom !== undefined) {
+      const base = us === "w" ? 56 : 0;
+      const kd = base + (move.castle === "K" ? 6 : 2), rd = base + (move.castle === "K" ? 5 : 3);
+      next.board[move.from] = null;
+      next.board[move.to] = null;
+      next.board[kd] = us + "K";
+      next.board[rd] = us + "R";
+      next.castling[us + "K"] = false;
+      next.castling[us + "Q"] = false;
+      next.ep = -1;
+      next.halfmove = (state.halfmove || 0) + 1;
+      next.turn = them;
+      if (us === "b") next.fullmove++;
+      return next;
+    }
+
     next.board[move.to] = move.promo ? us + move.promo : piece;
     next.board[move.from] = null;
 
@@ -1863,10 +1975,16 @@
 
     if (piece === "wK") { next.castling.wK = false; next.castling.wQ = false; }
     if (piece === "bK") { next.castling.bK = false; next.castling.bQ = false; }
-    if (move.from === 63 || move.to === 63) next.castling.wK = false;
-    if (move.from === 56 || move.to === 56) next.castling.wQ = false;
-    if (move.from === 7 || move.to === 7) next.castling.bK = false;
-    if (move.from === 0 || move.to === 0) next.castling.bQ = false;
+    if (state.rooks) {
+      for (const key of ["wK", "wQ", "bK", "bQ"]) {
+        if (move.from === state.rooks[key] || move.to === state.rooks[key]) next.castling[key] = false;
+      }
+    } else {
+      if (move.from === 63 || move.to === 63) next.castling.wK = false;
+      if (move.from === 56 || move.to === 56) next.castling.wQ = false;
+      if (move.from === 7 || move.to === 7) next.castling.bK = false;
+      if (move.from === 0 || move.to === 0) next.castling.bQ = false;
+    }
 
     next.ep = move.isDoublePawn ? (move.from + move.to) / 2 : -1;
     next.halfmove = ((piece && piece[1] === "P") || move.capture) ? 0 : (state.halfmove || 0) + 1;
@@ -2102,6 +2220,7 @@
     FILES,
     PIECE_VAL,
     createInitialState,
+    createChess960State,
     cloneState,
     sqToName,
     nameToSq,
@@ -2119,6 +2238,440 @@
     analyzeFallbackMultiPV
   };
 })(typeof self !== "undefined" ? self : window);
+</script>
+
+<script id="gmExplainScript">
+(function () {
+  const C = window.ChessCore;
+  const VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+  const KN = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  const ORTH = [[-1,0],[1,0],[0,-1],[0,1]], DIAG = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  const other = (c) => (c === "w" ? "b" : "w");
+  const inb = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+  // ---------- board helpers ----------
+  function attackersOf(board, sq, color) {
+    const out = [], r = Math.floor(sq / 8), c = sq % 8;
+    const pr = r + (color === "w" ? 1 : -1);
+    if (pr >= 0 && pr < 8) for (const dc of [-1, 1]) {
+      const pc = c + dc;
+      if (pc >= 0 && pc < 8 && board[pr * 8 + pc] === color + "P") out.push({ sq: pr * 8 + pc, type: "P" });
+    }
+    for (const [dr, dc] of KN) if (inb(r + dr, c + dc) && board[(r + dr) * 8 + c + dc] === color + "N") out.push({ sq: (r + dr) * 8 + c + dc, type: "N" });
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if ((dr || dc) && inb(r + dr, c + dc) && board[(r + dr) * 8 + c + dc] === color + "K") out.push({ sq: (r + dr) * 8 + c + dc, type: "K" });
+    }
+    for (const [dirs, kinds] of [[ORTH, "RQ"], [DIAG, "BQ"]]) for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc;
+      while (inb(nr, nc)) {
+        const p = board[nr * 8 + nc];
+        if (p) { if (p[0] === color && kinds.includes(p[1])) out.push({ sq: nr * 8 + nc, type: p[1] }); break; }
+        nr += dr; nc += dc;
+      }
+    }
+    return out;
+  }
+
+  function attacksFrom(board, sq) {
+    const p = board[sq]; if (!p) return [];
+    const r = Math.floor(sq / 8), c = sq % 8, t = p[1], res = [];
+    if (t === "P") { const nr = r + (p[0] === "w" ? -1 : 1); for (const dc of [-1, 1]) if (inb(nr, c + dc)) res.push(nr * 8 + c + dc); }
+    else if (t === "N") { for (const [dr, dc] of KN) if (inb(r + dr, c + dc)) res.push((r + dr) * 8 + c + dc); }
+    else if (t === "K") { for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && inb(r + dr, c + dc)) res.push((r + dr) * 8 + c + dc); }
+    else {
+      const dirs = t === "R" ? ORTH : t === "B" ? DIAG : ORTH.concat(DIAG);
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inb(nr, nc)) { res.push(nr * 8 + nc); if (board[nr * 8 + nc]) break; nr += dr; nc += dc; }
+      }
+    }
+    return res;
+  }
+
+  // pieces of `color` that the other side could win by simply capturing
+  function hanging(state, color) {
+    const out = [], opp = other(color), b = state.board;
+    for (let sq = 0; sq < 64; sq++) {
+      const p = b[sq];
+      if (!p || p[0] !== color || p[1] === "K") continue;
+      const att = attackersOf(b, sq, opp);
+      if (!att.length) continue;
+      const def = attackersOf(b, sq, color).length;
+      const val = VAL[p[1]];
+      const real = att.filter(a => a.type !== "K" || def === 0);
+      if (!real.length) continue;
+      const minAtt = Math.min(...real.map(a => (a.type === "K" ? 99 : VAL[a.type])));
+      if (def === 0 || minAtt < val) out.push({ sq, type: p[1], val });
+    }
+    return out;
+  }
+
+  const material = (b) => b.reduce((a, p) => a + (p && p[1] !== "P" && p[1] !== "K" ? VAL[p[1]] : 0), 0);
+  const phaseOf = (st) => (material(st.board) <= 16 ? "end" : (st.fullmove || 1) <= 10 ? "open" : "mid");
+  const winPct = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+  const mateIn = (raw) => Math.max(1, Math.ceil((20000 - Math.abs(raw)) / 100));
+
+  // ---------- facts about one move ----------
+  function facts(a) {
+    const { stBefore, stAfter, move, rec, prevRec, ply, history } = a;
+    const us = stBefore.turn, them = other(us), b = stBefore.board;
+    const piece = b[move.from] ? b[move.from][1] : "P";
+    const isCastle = !!move.castle;
+    const dest = isCastle ? null : move.to;
+    const capType = move.isEp ? "P" : (move.capture ? move.capture[1] : null);
+    const f = { us, piece, isCastle, capType, promo: move.promo || null, label: rec.classInfo ? rec.classInfo.label : "" };
+
+    const check = C.inCheck(stAfter, stAfter.turn);
+    f.check = check;
+    f.mate = check && C.generateLegalMoves(stAfter).length === 0;
+
+    // hanging pieces created by this move
+    const before = new Set(hanging(stBefore, us).map(h => h.sq));
+    f.hung = hanging(stAfter, us).filter(h => !before.has(h.sq) || h.sq === dest);
+    f.hung = f.hung.filter(h => !(h.sq === dest && capType && VAL[capType] >= h.val));
+    // threats the move creates against the opponent
+    const opBefore = new Set(hanging(stBefore, them).map(h => h.sq));
+    f.threats = hanging(stAfter, them).filter(h => !opBefore.has(h.sq) && h.val >= 3);
+
+    // the opponent's best reply (analysis of the position after the move)
+    const line = rec.lines && rec.lines[0];
+    f.reply = null;
+    if (line && line.move) {
+      let san = ""; try { san = C.moveToSan(stAfter, line.move); } catch (_) {}
+      const cap = line.move.isEp ? "P" : (line.move.capture ? line.move.capture[1] : null);
+      f.reply = { san, capType: cap, to: line.move.to };
+    }
+    f.allowsMate = line && typeof line.rawScore === "number" && line.rawScore >= 18000 ? mateIn(line.rawScore) : 0;
+
+    // what the engine preferred instead
+    const best = rec.bestMove, played = move;
+    f.isBest = !best || (best.from === played.from && best.to === played.to && (best.promo || "") === (played.promo || ""));
+    f.best = null;
+    if (!f.isBest) {
+      let san = ""; try { san = C.moveToSan(stBefore, best); } catch (_) {}
+      const bl = prevRec && prevRec.lines && prevRec.lines[0];
+      const bAfter = C.makeMove(stBefore, best);
+      f.best = {
+        san, capType: best.isEp ? "P" : (best.capture ? best.capture[1] : null),
+        check: C.inCheck(bAfter, bAfter.turn),
+        mate: bl && typeof bl.rawScore === "number" && bl.rawScore >= 18000 ? mateIn(bl.rawScore) : 0
+      };
+    }
+
+    // trade / win material
+    f.recapture = false; f.wins = false;
+    if (capType && dest != null) {
+      f.recapture = attackersOf(stAfter.board, dest, them).length > 0;
+      f.wins = !f.recapture || VAL[capType] > VAL[piece];
+    }
+
+    // simple motifs
+    f.fork = null;
+    if (dest != null && !f.mate) {
+      const tgt = attacksFrom(stAfter.board, dest)
+        .map(s => ({ s, p: stAfter.board[s] }))
+        .filter(x => x.p && x.p[0] === them && (x.p[1] === "K" || (VAL[x.p[1]] >= 3 && (VAL[x.p[1]] > VAL[piece] || attackersOf(stAfter.board, x.s, them).length === 0))));
+      if (tgt.length >= 2 && !f.hung.some(h => h.sq === dest)) f.fork = tgt.sort((x, y) => (VAL[y.p[1]] || 99) - (VAL[x.p[1]] || 99)).slice(0, 2).map(x => x.p[1]);
+    }
+    const back = us === "w" ? 7 : 0;
+    const early = ply <= 20;
+    f.develop = early && (piece === "N" || piece === "B") && Math.floor(move.from / 8) === back && !capType;
+    f.center = early && piece === "P" && [3, 4].includes(move.to % 8) && [3, 4].includes(Math.floor(move.to / 8)) && !capType;
+    f.earlyQueen = ply <= 12 && piece === "Q" && !capType && !check;
+    const mine = history[ply - 3];
+    f.repeatPiece = early && !capType && !check && !!mine && mine.move.to === move.from && piece !== "P" && !isCastle;
+    f.loseCastle = piece === "K" && !isCastle && ply <= 30 && (stBefore.castling[us + "K"] || stBefore.castling[us + "Q"]);
+
+    // evaluation swing for the mover (pawns)
+    const evBefore = prevRec ? prevRec.evalWhite : 22;
+    const sign = us === "w" ? 1 : -1;
+    f.cpLoss = Math.max(0, (evBefore - rec.evalWhite) * sign);
+    f.evalMover = rec.evalWhite * sign;
+    return f;
+  }
+
+  // ---------- text ----------
+  const PN = {
+    en: { P: "pawn", N: "knight", B: "bishop", R: "rook", Q: "queen", K: "king" },
+    ar: { P: "البيدق", N: "الحصان", B: "الفيل", R: "القلعة", Q: "الوزير", K: "الملك" }
+  };
+  const PN_INDEF = {
+    en: { P: "a pawn", N: "a knight", B: "a bishop", R: "a rook", Q: "a queen", K: "the king" },
+    ar: { P: "بيدق", N: "حصان", B: "فيل", R: "قلعة", Q: "وزير", K: "الملك" }
+  };
+  const T = {
+    en: {
+      verdict: {
+        Brilliant: "A brilliant move: it gives up material but the engine confirms it is strongest.",
+        "Great Move": "A great move: it was the only move that kept your edge.",
+        Best: "This is the engine's top choice.",
+        Excellent: "An excellent move, nearly as good as the best one.",
+        Good: "A good, solid move.",
+        Book: "A standard opening move.",
+        Inaccuracy: "A small inaccuracy: you give away part of your advantage.",
+        Mistake: "A mistake: the position gets noticeably worse for you.",
+        Blunder: "A blunder: this badly damages your position."
+      },
+      hang: (p, sq, reply) => reply ? `It leaves your ${PN.en[p]} on ${sq} hanging. ${reply} wins it.` : `It leaves your ${PN.en[p]} on ${sq} unprotected or attacked by a cheaper piece.`,
+      allowsMate: (n) => `It allows a forced checkmate in ${n}.`,
+      missedMate: (n, san) => `You missed a forced mate in ${n} with ${san}.`,
+      missedCap: (san, p) => `You missed ${san}, which wins ${PN_INDEF.en[p]}.`,
+      missedCheck: (san) => `${san} was stronger because it gives check with a follow-up.`,
+      better: (san) => `The engine preferred ${san}.`,
+      mate: "It is checkmate!",
+      check: "It gives check, forcing a reply.",
+      wins: (p) => `It wins ${PN_INDEF.en[p]}.`,
+      trade: (m, p) => `It trades your ${PN.en[m]} for ${PN_INDEF.en[p]}.`,
+      capture: (p) => `It captures ${PN_INDEF.en[p]}.`,
+      castle: "It castles, tucking the king away and activating the rook.",
+      promo: (p) => `It promotes the pawn to ${PN_INDEF.en[p]}.`,
+      fork: (a, b) => `It forks the ${PN.en[a]} and the ${PN.en[b]}, attacking both at once.`,
+      threat: (p) => `It threatens to win the opponent's ${PN.en[p]}.`,
+      develop: (p) => `It develops the ${PN.en[p]} toward the center.`,
+      center: "It fights for the center.",
+      earlyQueen: "Bringing the queen out this early often loses time to attacks.",
+      repeatPiece: "You move the same piece again instead of developing a new one.",
+      loseCastle: "Moving the king forfeits your right to castle.",
+      eval: { win: "You are winning.", edge: "You have a clear edge.", slight: "You are slightly better.", eq: "The position is balanced.", sslight: "You are slightly worse.", sedge: "You are clearly worse.", lose: "You are losing." }
+    },
+    ar: {
+      verdict: {
+        Brilliant: "نقلة رائعة: فيها تضحية بمادة لكن المحرك يؤكد إنها الأقوى.",
+        "Great Move": "نقلة ممتازة: كانت الوحيدة اللي حافظت على أفضليتك.",
+        Best: "دي أفضل نقلة حسب المحرك.",
+        Excellent: "نقلة ممتازة وقريبة جداً من الأفضل.",
+        Good: "نقلة جيدة وسليمة.",
+        Book: "نقلة افتتاحية معروفة.",
+        Inaccuracy: "عدم دقة بسيط: بتخسر جزء من أفضليتك.",
+        Mistake: "غلطة: الوضع بيسوء بشكل واضح.",
+        Blunder: "خطأ فادح: النقلة دي بتضر موقفك بشدة."
+      },
+      hang: (p, sq, reply) => reply ? `النقلة بتسيب ${PN.ar[p]} على ${sq} معرّض للأكل، والرد ${reply} بياخده.` : `النقلة بتسيب ${PN.ar[p]} على ${sq} من غير حماية كافية.`,
+      allowsMate: (n) => `النقلة بتسمح للخصم بكش مات إجباري في ${n}.`,
+      missedMate: (n, san) => `فاتك كش مات إجباري في ${n} بنقلة ${san}.`,
+      missedCap: (san, p) => `فاتتك النقلة ${san} اللي كانت هتكسب ${PN_INDEF.ar[p]}.`,
+      missedCheck: (san) => `النقلة ${san} كانت أقوى لأنها بتدي كش وتكمل بهجوم.`,
+      better: (san) => `المحرك كان بيفضّل ${san}.`,
+      mate: "كش مات!",
+      check: "بتدي كش وبتجبر الخصم على رد معيّن.",
+      wins: (p) => `بتكسب ${PN_INDEF.ar[p]}.`,
+      trade: (m, p) => `بتبدّل ${PN.ar[m]} بـ${PN_INDEF.ar[p]}.`,
+      capture: (p) => `بتاكل ${PN_INDEF.ar[p]}.`,
+      castle: "تبييت: بتأمّن الملك وبتفعّل القلعة.",
+      promo: (p) => `بتحوّل البيدق إلى ${PN_INDEF.ar[p]}.`,
+      fork: (a, b) => `شوكة: بتهاجم ${PN.ar[a]} و${PN.ar[b]} في نفس الوقت.`,
+      threat: (p) => `بتهدد بأخذ ${PN.ar[p]} بتاع الخصم.`,
+      develop: (p) => `بتطلّع ${PN.ar[p]} للمركز.`,
+      center: "بتتنافس على المركز.",
+      earlyQueen: "إخراج الوزير بدري غالباً بيضيّع وقت لأنه بيتهاجم.",
+      repeatPiece: "بتحرك نفس القطعة تاني بدل ما تطوّر قطعة جديدة.",
+      loseCastle: "تحريك الملك بيضيّع حقك في التبييت.",
+      eval: { win: "أنت كسبان.", edge: "عندك أفضلية واضحة.", slight: "أنت أحسن بشوية.", eq: "الوضع متوازن.", sslight: "أنت أسوأ بشوية.", sedge: "موقفك أسوأ بوضوح.", lose: "أنت خسران." }
+    }
+  };
+
+  function lang() {
+    const d = document.body.dataset.explainLang;
+    if (d === "ar" || d === "en") return d;
+    return (navigator.language || "").toLowerCase().startsWith("ar") ? "ar" : "en";
+  }
+
+  const sqName = (i) => C.sqToName(i);
+
+  function evalKey(cp) {
+    if (cp >= 400) return "win"; if (cp >= 150) return "edge"; if (cp >= 40) return "slight";
+    if (cp > -40) return "eq"; if (cp > -150) return "sslight"; if (cp > -400) return "sedge"; return "lose";
+  }
+
+  function explainMove(a) {
+    const L = T[lang()];
+    const f = facts(a);
+    const bad = ["Inaccuracy", "Mistake", "Blunder"].includes(f.label);
+    const pts = [];
+    if (f.mate) pts.push(L.mate);
+    if (f.allowsMate) pts.push(L.allowsMate(f.allowsMate));
+    if (f.best && f.best.mate && bad) pts.push(L.missedMate(f.best.mate, f.best.san));
+    if (bad || f.reply?.capType) {
+      const h = f.hung.slice().sort((x, y) => y.val - x.val).find(x => bad || (f.reply && f.reply.to === x.sq));
+      if (h) pts.push(L.hang(h.type, sqName(h.sq), f.reply && f.reply.to === h.sq ? f.reply.san : ""));
+    }
+    if (bad && f.best && !(f.best.mate)) {
+      if (f.best.capType && VAL[f.best.capType] >= 1) pts.push(L.missedCap(f.best.san, f.best.capType));
+      else if (f.best.check) pts.push(L.missedCheck(f.best.san));
+      else pts.push(L.better(f.best.san));
+    }
+    // what the move does
+    if (!f.mate) {
+      if (f.isCastle) pts.push(L.castle);
+      if (f.promo) pts.push(L.promo(f.promo));
+      if (f.fork) pts.push(L.fork(f.fork[0], f.fork[1]));
+      else if (f.check) pts.push(L.check);
+      if (f.capType && !f.promo) pts.push(f.wins ? L.wins(f.capType) : (VAL[f.capType] === VAL[f.piece] ? L.trade(f.piece, f.capType) : L.capture(f.capType)));
+      if (!f.fork && !f.check && f.threats.length) pts.push(L.threat(f.threats[0].type));
+      if (f.develop) pts.push(L.develop(f.piece));
+      else if (f.center) pts.push(L.center);
+      if (f.earlyQueen) pts.push(L.earlyQueen);
+      if (f.repeatPiece) pts.push(L.repeatPiece);
+      if (f.loseCastle) pts.push(L.loseCastle);
+    }
+    const shown = pts.slice(0, 3);
+    const ev = L.eval[evalKey(f.evalMover)];
+    const items = shown.map(t => `<li>${t}</li>`).join("");
+    return `<div class="ex-title">${L.verdict[f.label] || ""}</div>` +
+      (items ? `<ul class="ex-list">${items}</ul>` : "") +
+      `<div class="ex-eval">${ev}</div>`;
+  }
+
+  // ---------- player profile ----------
+  const PT = {
+    en: {
+      title: "Playing profile", white: "White", black: "Black", you: "You",
+      acc: "Accuracy", phases: { open: "Opening", mid: "Middlegame", end: "Endgame" },
+      weakest: (p) => `Weakest phase: ${p}`, strongest: (p) => `Strongest phase: ${p}`,
+      few: "Not enough moves in different phases to compare them yet.",
+      style: { aggressive: "Aggressive: lots of captures and checks", balanced: "Balanced: mixes attack and quiet play", solid: "Solid: prefers quiet, positional moves" },
+      hung: (n) => `Left pieces hanging ${n} time(s)`, missed: (n) => `Missed a winning capture or mate ${n} time(s)`,
+      tipPhase: {
+        open: "Review opening basics: develop knights and bishops, fight for the center, castle early, avoid moving one piece twice.",
+        mid: "In the middlegame, slow down: before each move check what is attacked, what is undefended, and every check or capture.",
+        end: "Practice endgames: king-and-pawn endings, opposition, and basic rook endgames will gain you the most points."
+      },
+      tipHung: "Do a blunder check before every move: is any of my pieces undefended or attacked?",
+      tipMissed: "Before choosing, list all checks, captures and threats for both sides.",
+      history: (n, p, a) => `Across your last ${n} game(s) vs bots, your weakest phase is ${p} (${a}% accuracy).`
+    },
+    ar: {
+      title: "تحليل شخصية لعبك", white: "الأبيض", black: "الأسود", you: "أنت",
+      acc: "الدقة", phases: { open: "الافتتاحية", mid: "منتصف اللعب", end: "النهاية" },
+      weakest: (p) => `أضعف مرحلة: ${p}`, strongest: (p) => `أقوى مرحلة: ${p}`,
+      few: "مفيش نقلات كفاية في مراحل مختلفة للمقارنة لسه.",
+      style: { aggressive: "هجومي: كتير أكل وكشات", balanced: "متوازن: بتجمع بين الهجوم واللعب الهادي", solid: "ثابت: بتفضّل النقلات الهادية والمركزية" },
+      hung: (n) => `سيبت قطع معرّضة للأكل ${n} مرة`, missed: (n) => `فاتك أكل رابح أو كش مات ${n} مرة`,
+      tipPhase: {
+        open: "راجع أساسيات الافتتاحية: طوّر الأحصنة والأفيال، تنافس على المركز، بيّت بدري، وماتحركش نفس القطعة مرتين.",
+        mid: "في منتصف اللعب هدّي: قبل كل نقلة شوف إيه المهاجَم وإيه من غير حماية، وراجع كل كش وأكل.",
+        end: "تدرّب على النهايات: بيدق وملك، المعارضة، ونهايات القلاع الأساسية، وهتكسب منها نقط كتير."
+      },
+      tipHung: "اعمل فحص أخطاء قبل كل نقلة: هل أي قطعة عندي من غير حماية أو مهاجَمة؟",
+      tipMissed: "قبل ما تختار، اعمل قائمة بكل الكشات والأكلات والتهديدات للطرفين.",
+      history: (n, p, a) => `في آخر ${n} لعبة ضد البوتات، أضعف مرحلة عندك هي ${p} (دقة ${a}%).`
+    }
+  };
+
+  function sideProfile(states, moves, color) {
+    const ph = { open: { n: 0, sum: 0, bad: 0 }, mid: { n: 0, sum: 0, bad: 0 }, end: { n: 0, sum: 0, bad: 0 } };
+    let n = 0, accSum = 0, loud = 0, hung = 0, missed = 0;
+    moves.forEach((rec, i) => {
+      const st = states[i];
+      if (!rec.classInfo || st.turn !== color) return;
+      n++;
+      const f = facts({ stBefore: st, stAfter: states[i + 1], move: rec.move, rec, prevRec: i > 0 ? moves[i - 1] : null, ply: i + 1, history: moves });
+      if (f.capType || f.check) loud++;
+      const bad = ["Inaccuracy", "Mistake", "Blunder"].includes(f.label);
+      if (bad && f.hung.some(h => h.val >= 3)) hung++;
+      if (bad && f.best && (f.best.mate || (f.best.capType && VAL[f.best.capType] >= 3))) missed++;
+      if (f.label === "Book") return;
+      const p = ph[phaseOf(st)];
+      p.n++; p.sum += rec.classInfo.acc;
+      if (["Mistake", "Blunder"].includes(f.label)) p.bad++;
+      accSum += rec.classInfo.acc;
+    });
+    const counted = ph.open.n + ph.mid.n + ph.end.n;
+    const phases = {};
+    let weakest = null, strongest = null;
+    for (const k of ["open", "mid", "end"]) {
+      const p = ph[k];
+      phases[k] = { n: p.n, acc: p.n ? Math.round(p.sum / p.n) : null, bad: p.bad };
+      if (p.n >= 3) {
+        if (!weakest || phases[k].acc < phases[weakest].acc) weakest = k;
+        if (!strongest || phases[k].acc > phases[strongest].acc) strongest = k;
+      }
+    }
+    const eligible = ["open", "mid", "end"].filter(k => phases[k].n >= 3).length;
+    if (eligible < 2) { weakest = null; strongest = null; }
+    if (weakest === strongest) strongest = null;
+    const ratio = n ? loud / n : 0;
+    return {
+      n, acc: counted ? Math.round(accSum / counted) : null, phases, weakest, strongest, hung, missed,
+      style: ratio >= 0.42 ? "aggressive" : ratio <= 0.25 ? "solid" : "balanced"
+    };
+  }
+
+  function computeProfile(states, moves) {
+    const classified = moves.filter(m => m.classInfo).length;
+    if (moves.length < 6 || classified < moves.length) return null;
+    return { w: sideProfile(states, moves, "w"), b: sideProfile(states, moves, "b") };
+  }
+
+  function sideHtml(P, side, name, mark) {
+    const t = PT[lang()];
+    if (!side || side.n < 3) return "";
+    const bar = (k) => {
+      const p = side.phases[k];
+      const v = p.acc == null ? 0 : p.acc;
+      const cls = k === side.weakest ? "weak" : k === side.strongest ? "strong" : "";
+      return `<div class="pf-row"><span>${t.phases[k]}</span><div class="pf-bar"><i class="${cls}" style="width:${v}%"></i></div><b>${p.acc == null ? "—" : p.acc + "%"}</b></div>`;
+    };
+    const tips = [];
+    if (side.weakest) tips.push(t.tipPhase[side.weakest]);
+    if (side.hung >= 2) tips.push(t.tipHung);
+    if (side.missed >= 2) tips.push(t.tipMissed);
+    const facts_ = [];
+    if (side.hung) facts_.push(t.hung(side.hung));
+    if (side.missed) facts_.push(t.missed(side.missed));
+    return `<div class="pf-side ${mark ? "mine" : ""}">
+      <div class="pf-head"><strong>${name}${mark ? " • " + t.you : ""}</strong><span>${t.acc} ${side.acc == null ? "—" : side.acc + "%"}</span></div>
+      <div class="pf-style">${t.style[side.style]}</div>
+      ${bar("open")}${bar("mid")}${bar("end")}
+      <div class="pf-weak">${side.weakest ? "⚠ " + t.weakest(t.phases[side.weakest]) : t.few}</div>
+      ${side.strongest ? `<div class="pf-strong">✔ ${t.strongest(t.phases[side.strongest])}</div>` : ""}
+      ${facts_.map(x => `<div class="pf-fact">• ${x}</div>`).join("")}
+      ${tips.length ? `<ul class="pf-tips">${tips.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
+    </div>`;
+  }
+
+  // history across games vs bots (stored locally)
+  const KEY = "gm_profile_v1";
+  function loadHist() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (_) { return []; } }
+  function saveGame(side, sig) {
+    try {
+      const h = loadHist();
+      if (h.length && h[h.length - 1].sig === sig) return h;
+      h.push({ sig, t: Date.now(), ph: { open: side.phases.open.acc, mid: side.phases.mid.acc, end: side.phases.end.acc }, n: { open: side.phases.open.n, mid: side.phases.mid.n, end: side.phases.end.n } });
+      while (h.length > 30) h.shift();
+      localStorage.setItem(KEY, JSON.stringify(h));
+      return h;
+    } catch (_) { return []; }
+  }
+  function historyLine(h) {
+    const t = PT[lang()];
+    if (h.length < 2) return "";
+    let worst = null;
+    for (const k of ["open", "mid", "end"]) {
+      let w = 0, s = 0;
+      h.forEach(g => { if (g.ph[k] != null && g.n[k] >= 3) { s += g.ph[k] * g.n[k]; w += g.n[k]; } });
+      if (w >= 6) { const avg = Math.round(s / w); if (!worst || avg < worst.avg) worst = { k, avg }; }
+    }
+    return worst ? `<div class="pf-history">📊 ${t.history(h.length, t.phases[worst.k], worst.avg)}</div>` : "";
+  }
+
+  function renderProfile(el, states, moves, userColor, sig) {
+    const prof = computeProfile(states, moves);
+    if (!prof || (prof.w.n < 3 && prof.b.n < 3)) { el.hidden = true; el.innerHTML = ""; return; }
+    const t = PT[lang()];
+    let hist = "";
+    if (userColor) {
+      const mine = userColor === "w" ? prof.w : prof.b;
+      if (mine.n >= 3) hist = historyLine(saveGame(mine, sig));
+    }
+    el.hidden = false;
+    el.dir = lang() === "ar" ? "rtl" : "ltr";
+    el.innerHTML = `<div class="pf-title">🧠 ${t.title}</div>` +
+      `<div class="pf-grid">${sideHtml(prof, prof.w, t.white, userColor === "w")}${sideHtml(prof, prof.b, t.black, userColor === "b")}</div>` + hist;
+  }
+
+  window.GM_Explain = { explainMove, renderProfile, lang };
+})();
 </script>
 
 <script id="customizeThemeScript">
@@ -2182,6 +2735,7 @@
 
   const DEFAULT_PREFS = {
     moveMethod: "both",
+    explainLang: "auto",
     themeId: "green",
     pieceSetId: "staunton",
     showCoords: true,
@@ -2218,6 +2772,10 @@
     window.GM_PIECE_SVG = pSet.pieces;
 
     document.body.dataset.moveMethod = prefs.moveMethod || "both";
+    document.body.dataset.explainLang = prefs.explainLang || "auto";
+    const langSelect = document.getElementById("explainLangSelect");
+    if (langSelect) langSelect.value = document.body.dataset.explainLang;
+    if (window.GM_refreshExplain) window.GM_refreshExplain();
     const moveSelect = document.getElementById("moveMethodSelect");
     if (moveSelect) moveSelect.value = document.body.dataset.moveMethod;
     document.body.classList.toggle("hide-coords", !prefs.showCoords);
@@ -2372,6 +2930,12 @@
       applyCustomization(false);
     });
 
+    document.getElementById("explainLangSelect")?.addEventListener("change", (e) => {
+      prefs.explainLang = e.target.value;
+      savePrefs(prefs);
+      applyCustomization(false);
+    });
+
     document.getElementById("toggleLastMoveBtn")?.addEventListener("click", () => {
       prefs.showLastMove = !prefs.showLastMove;
       savePrefs(prefs);
@@ -2422,7 +2986,8 @@
     moveToSan,
     uciLineToSanText,
     parseSanMove,
-    analyzeFallbackMultiPV
+    analyzeFallbackMultiPV,
+    createChess960State
   } = window.ChessCore;
 
   let mainStates = [createInitialState()];
@@ -2616,6 +3181,9 @@
   ];
   function lookupOpening(sanHistory) {
     let matched = { eco: "A00", name: "Starting Position", isBook: false };
+    if (typeof states !== "undefined" && states[0] && states[0].c960) {
+      return { eco: "960", name: `Chess960 #${states[0].c960n}`, isBook: false };
+    }
     if (sanHistory.length === 0) return matched;
 
     let bestLen = 0;
@@ -2983,6 +3551,10 @@
           }
         };
 
+        if (!!state.c960 !== !!this._c960) {
+          this._c960 = !!state.c960;
+          this.worker.postMessage(`setoption name UCI_Chess960 value ${this._c960}`);
+        }
         this.worker.postMessage(`setoption name MultiPV value ${actualMpv}`);
         this.worker.postMessage(`position fen ${fen}`);
         this.worker.postMessage(`go depth ${depth}`);
@@ -3011,7 +3583,7 @@
 
   function fetchCloudEval(state, depth, multipv, isStale) {
     const run = async () => {
-      if (Date.now() < cloudPausedUntil || (isStale && isStale())) return null;
+      if (state.c960 || Date.now() < cloudPausedUntil || (isStale && isStale())) return null;
       const wanted = Math.min(multipv, generateLegalMoves(state).length);
       if (!wanted) return null;
       const controller = new AbortController();
@@ -3222,13 +3794,87 @@
     "<path d='M39 67 Q50 77 61 67' stroke='#7a3b2a' stroke-width='3' fill='none' stroke-linecap='round'/>" +
     "</svg>");
 
-  const BOTS = [
-    {
-      id: "ahmed", name: "Ahmed", elo: 1100, avatar: AHMED_AVATAR,
-      tagline: "Friendly club player. Sometimes misses tactics.",
-      depth: 3, multipv: 6, temperature: 140, blunderChance: 0.16, blunderMaxLoss: 450,
-      minThink: 500, maxThink: 1600
+  // ---- Procedural avatars -------------------------------------------------
+  function makeAvatar({ bg, skin = "#e8b88a", hair = "#2b1d14", style = "short", glasses = false, robot = false, accent = "#7fd1ff" }) {
+    let svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='${bg}'/>`;
+    if (robot) {
+      svg += `<rect x='24' y='26' width='52' height='50' rx='12' fill='#c9d2dc'/><rect x='30' y='38' width='40' height='20' rx='8' fill='#18202a'/>` +
+        `<circle cx='41' cy='48' r='5' fill='${accent}'/><circle cx='59' cy='48' r='5' fill='${accent}'/>` +
+        `<rect x='38' y='65' width='24' height='4' rx='2' fill='#18202a'/><rect x='48' y='14' width='4' height='12' fill='#c9d2dc'/><circle cx='50' cy='13' r='4' fill='${accent}'/>`;
+    } else {
+      if (style === "long") svg += `<rect x='20' y='30' width='60' height='56' rx='26' fill='${hair}'/>`;
+      svg += `<circle cx='50' cy='54' r='28' fill='${skin}'/>`;
+      if (style === "short") svg += `<path d='M21 48 Q23 17 50 17 Q77 17 79 48 Q66 33 50 33 Q34 33 21 48Z' fill='${hair}'/>`;
+      if (style === "long") svg += `<path d='M21 52 Q20 16 50 16 Q80 16 79 52 Q70 30 50 30 Q30 30 21 52Z' fill='${hair}'/>`;
+      if (style === "spiky") svg += `<path d='M22 46 L26 20 L38 34 L46 14 L54 34 L66 16 L74 34 L80 24 L78 46 Q64 32 50 32 Q36 32 22 46Z' fill='${hair}'/>`;
+      if (style === "cap") svg += `<path d='M20 46 Q24 18 50 18 Q76 18 80 46Z' fill='${hair}'/><rect x='18' y='44' width='64' height='7' rx='3' fill='${hair}'/>`;
+      svg += `<circle cx='40' cy='54' r='3.4' fill='#222'/><circle cx='60' cy='54' r='3.4' fill='#222'/>`;
+      if (glasses) svg += `<g fill='none' stroke='#222' stroke-width='2.4'><circle cx='40' cy='54' r='8'/><circle cx='60' cy='54' r='8'/><path d='M48 54h4'/></g>`;
+      svg += `<path d='M39 68 Q50 77 61 68' stroke='#7a3b2a' stroke-width='3' fill='none' stroke-linecap='round'/>`;
     }
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg + "</svg>");
+  }
+
+  // Humanised (below ~1300): shallow search + deliberately imperfect move choice
+  function humanCfg(elo, style = "") {
+    const t = Math.max(0, Math.min(1, (elo - 100) / 1200));
+    return {
+      depth: elo < 350 ? 1 : elo < 750 ? 2 : elo < 1150 ? 3 : 4,
+      multipv: Math.round(10 - 4 * t),
+      temperature: Math.round(700 - 560 * t),
+      blunderChance: +(0.55 - 0.43 * t).toFixed(2),
+      blunderMaxLoss: Math.round(2200 - 1800 * t),
+      randomChance: elo <= 700 ? +(0.40 * (1 - (elo - 100) / 600)).toFixed(2) : 0,
+      minThink: 450, maxThink: 1400 + Math.round(600 * t), style
+    };
+  }
+  // Stockfish UCI_Elo (1320+): the engine itself weakens its play to the target rating
+  function eloCfg(elo) {
+    const fast = window.matchMedia("(pointer: coarse)").matches ? 0.7 : 1;
+    return { uciElo: elo, multipv: 1, movetime: Math.round((250 + (elo - 1320) / 1870 * 1100) * fast), minThink: 600, maxThink: 1800 };
+  }
+  function fullCfg() {
+    const fast = window.matchMedia("(pointer: coarse)").matches ? 0.7 : 1;
+    return { full: true, multipv: 1, movetime: Math.round(1800 * fast), minThink: 400, maxThink: 900 };
+  }
+
+  const BOT_TIERS = ["Beginner", "Casual", "Club", "Expert", "Master", "Engine"];
+  const BOTS = [
+    { id: "nano", tier: 0, name: "Nano", elo: 100, avatar: makeAvatar({ bg: "#7b6cd9", style: "cap", hair: "#444" }),
+      tagline: "Just learned how the pieces move.", ...humanCfg(100, "random") },
+    { id: "pixel", tier: 0, name: "Pixel", elo: 250, avatar: makeAvatar({ bg: "#d9825b", style: "spiky", hair: "#e8c14a" }),
+      tagline: "Plays fast and hangs pieces all the time.", ...humanCfg(250, "random") },
+    { id: "zizo", tier: 0, name: "Zizo", elo: 400, avatar: makeAvatar({ bg: "#4fa36c", style: "short", hair: "#1c1c1c" }),
+      tagline: "Loves captures, ignores danger.", ...humanCfg(400, "aggressive") },
+    { id: "mimi", tier: 0, name: "Mimi", elo: 600, avatar: makeAvatar({ bg: "#c9588f", style: "long", hair: "#5a2f1c", skin: "#f0c8a0" }),
+      tagline: "Plays it safe, but short-sighted.", ...humanCfg(600, "solid") },
+    { id: "omar", tier: 1, name: "Omar", elo: 800, avatar: makeAvatar({ bg: "#3d8fb8", style: "short", hair: "#3b2a1c", skin: "#d9a577" }),
+      tagline: "Knows basic tactics, misses two-movers.", ...humanCfg(800, "aggressive") },
+    { id: "ahmed", tier: 1, name: "Ahmed", elo: 1100, avatar: AHMED_AVATAR,
+      tagline: "Friendly club player. Sometimes misses tactics.",
+      depth: 3, multipv: 6, temperature: 140, blunderChance: 0.16, blunderMaxLoss: 450, minThink: 500, maxThink: 1600 },
+    { id: "salma", tier: 1, name: "Salma", elo: 1300, avatar: makeAvatar({ bg: "#8a6fd1", style: "long", hair: "#1e1410", skin: "#e2b48a", glasses: true }),
+      tagline: "Steady and patient. Rarely hangs a piece.", ...humanCfg(1300, "solid") },
+    { id: "karim", tier: 2, name: "Karim", elo: 1500, avatar: makeAvatar({ bg: "#c9684a", style: "spiky", hair: "#2a1a10", skin: "#d9a577" }),
+      tagline: "Solid club player.", ...eloCfg(1500) },
+    { id: "layla", tier: 2, name: "Layla", elo: 1700, avatar: makeAvatar({ bg: "#2f9a8a", style: "long", hair: "#3a2316", glasses: true }),
+      tagline: "Strong club player with sharp tactics.", ...eloCfg(1700) },
+    { id: "hassan", tier: 2, name: "Hassan", elo: 1900, avatar: makeAvatar({ bg: "#56627a", style: "cap", hair: "#243040", skin: "#d2a07a" }),
+      tagline: "Positional squeezer. Few mistakes.", ...eloCfg(1900) },
+    { id: "nour", tier: 3, name: "Nour", elo: 2100, avatar: makeAvatar({ bg: "#b0833a", style: "short", hair: "#1a1a1a", glasses: true }),
+      tagline: "Expert level. Punishes every slip.", ...eloCfg(2100) },
+    { id: "tarek", tier: 3, name: "Tarek", elo: 2300, avatar: makeAvatar({ bg: "#7a4a8f", style: "short", hair: "#8a8a8a", skin: "#cf9a70" }),
+      tagline: "Candidate-master strength.", ...eloCfg(2300) },
+    { id: "yara", tier: 4, name: "Yara", elo: 2500, avatar: makeAvatar({ bg: "#a8384f", style: "long", hair: "#101010" }),
+      tagline: "International-master level.", ...eloCfg(2500) },
+    { id: "vector", tier: 4, name: "Vector", elo: 2700, avatar: makeAvatar({ bg: "#243447", robot: true, accent: "#7fd1ff" }),
+      tagline: "Grandmaster-grade calculation.", ...eloCfg(2700) },
+    { id: "titan", tier: 4, name: "Titan", elo: 2900, avatar: makeAvatar({ bg: "#4a2a2a", robot: true, accent: "#ff8f6b" }),
+      tagline: "Super-GM. Almost never wrong.", ...eloCfg(2900) },
+    { id: "oracle", tier: 5, name: "Oracle", elo: 3100, avatar: makeAvatar({ bg: "#1f3d2e", robot: true, accent: "#86f0a8" }),
+      tagline: "Near-perfect play.", ...eloCfg(3100) },
+    { id: "stockfish", tier: 5, name: "Stockfish", elo: 3200, avatar: makeAvatar({ bg: "#111", robot: true, accent: "#ffd84a" }),
+      tagline: "Full strength. Stockfish 19 NNUE, no handicap.", ...fullCfg() }
   ];
 
   const TIME_CONTROLS = [
@@ -3284,7 +3930,7 @@
       }
     }
     stop() { if (this.ready && this._onBest) this.worker.postMessage("stop"); }
-    search(fen, { depth = 3, multipv = 4 } = {}) {
+    search(fen, { depth = 3, multipv = 4, movetime = 0, elo = 0, chess960 = false } = {}) {
       this._q = this._q.then(() => new Promise((resolve) => {
         if (!this.ready) { resolve(null); return; }
         const pv = new Map();
@@ -3306,15 +3952,24 @@
           const lines = Array.from(pv.entries()).sort((a, b) => a[0] - b[0]).map(x => x[1]);
           resolve({ lines, best });
         };
-        this.worker.postMessage(`setoption name MultiPV value ${multipv}`);
-        this.worker.postMessage(`position fen ${fen}`);
-        this.worker.postMessage(`go depth ${depth}`);
+        const w = this.worker;
+        w.postMessage(`setoption name UCI_Chess960 value ${!!chess960}`);
+        if (elo) {
+          w.postMessage("setoption name UCI_LimitStrength value true");
+          w.postMessage(`setoption name UCI_Elo value ${Math.max(1320, Math.min(3190, elo))}`);
+        } else {
+          w.postMessage("setoption name UCI_LimitStrength value false");
+          w.postMessage("setoption name Skill Level value 20");
+        }
+        w.postMessage(`setoption name MultiPV value ${multipv}`);
+        w.postMessage(`position fen ${fen}`);
+        w.postMessage(movetime ? `go movetime ${movetime}` : `go depth ${depth}`);
       }));
       return this._q;
     }
   }
 
-  function pickBotMove(res, cfg) {
+  function pickBotMove(res, cfg, st) {
     const lines = res.lines;
     if (!lines.length) return res.best;
     const best = lines[0];
@@ -3324,9 +3979,18 @@
       const pool = lines.slice(1).filter(l => best.score - l.score <= cfg.blunderMaxLoss && l.score > -18000);
       if (pool.length) return pool[Math.floor(Math.random() * pool.length)].uci;
     }
+    const bias = (l) => {
+      if (!cfg.style || !st) return 1;
+      const m = uciToMove(st, l.uci);
+      if (!m) return 1;
+      const loud = !!m.capture || (() => { try { return inCheck(makeMove(st, m), st.turn === "w" ? "b" : "w"); } catch (_) { return false; } })();
+      if (cfg.style === "aggressive") return loud ? 2.2 : 1;
+      if (cfg.style === "solid") return loud ? 0.7 : 1.3;
+      return 1;
+    };
     const weights = lines.map(l => {
       if (l.score <= -18000 && best.score > -18000) return 0;
-      return Math.exp(-Math.max(0, best.score - l.score) / cfg.temperature);
+      return Math.exp(-Math.max(0, best.score - l.score) / cfg.temperature) * bias(l);
     });
     const total = weights.reduce((a, b) => a + b, 0);
     if (total <= 0) return best.uci;
@@ -3355,7 +4019,7 @@
     timed: false, inc: 0, time: { w: 0, b: 0 },
     lastTick: 0, tickTimer: null, thinking: false, offering: false, token: 0,
     engine: new BotEngine(),
-    setup: { bot: "ahmed", color: "w", time: "10+0" },
+    setup: { bot: "ahmed", color: "w", time: "10+0", variant: "standard", c960n: "" },
 
     userCanMove() {
       return this.active && !this.over && !this.thinking && !this.offering &&
@@ -3367,6 +4031,7 @@
       this.abort();
       const bot = BOTS.find(b => b.id === this.setup.bot) || BOTS[0];
       closeModal("gameSetupModal");
+      this.lastUserColor = null;
       showToast(`Loading ${bot.name}…`);
       const ok = await this.engine.boot();
       if (!ok) { showToast("Couldn't load Stockfish for the bot."); return; }
@@ -3382,8 +4047,13 @@
       this.thinking = false; this.offering = false; this.over = false;
       this.active = true; this.showNames = true;
 
-      mainStates = [createInitialState()]; mainMoves = [];
-      states = [createInitialState()]; movesHistory = [];
+      let initial = createInitialState();
+      if (this.setup.variant === "chess960") {
+        const typed = parseInt(this.setup.c960n, 10);
+        initial = createChess960State(Number.isInteger(typed) && typed >= 0 && typed < 960 ? typed : undefined);
+      }
+      mainStates = [cloneState(initial)]; mainMoves = [];
+      states = [cloneState(initial)]; movesHistory = [];
       isSideline = false; branchStartPly = 0; currentPly = 0;
       selectedSq = -1; legalTargets = [];
       document.getElementById("pgnInput").value = "";
@@ -3398,7 +4068,7 @@
       clearInterval(this.tickTimer);
       this.tickTimer = setInterval(() => this.tick(), 100);
       this.renderClocks();
-      showToast(`You are ${this.userColor === "w" ? "White" : "Black"} vs ${bot.name} (${bot.elo})`);
+      showToast(`You are ${this.userColor === "w" ? "White" : "Black"} vs ${bot.name} (${bot.elo})` + (initial.c960 ? ` • Chess960 #${initial.c960n}` : ""));
       if (states[0].turn !== this.userColor) this.botMove();
     },
 
@@ -3544,9 +4214,21 @@
       const st = states[states.length - 1];
       const t0 = performance.now();
       let res = null;
-      try { res = await this.engine.search(stateToFen(st), { depth: cfg.depth, multipv: cfg.multipv }); } catch (_) {}
+      let uci = null;
+      if (cfg.randomChance && Math.random() < cfg.randomChance) {
+        const legal = generateLegalMoves(st);
+        uci = moveToUci(legal[Math.floor(Math.random() * legal.length)]);
+      } else {
+        try {
+          res = await this.engine.search(stateToFen(st), {
+            depth: cfg.depth, multipv: cfg.multipv, movetime: cfg.movetime,
+            elo: cfg.uciElo, chess960: !!st.c960
+          });
+        } catch (_) {}
+        if (myToken !== this.token || !this.active || this.over) return;
+        uci = res ? ((cfg.uciElo || cfg.full) ? res.best : pickBotMove(res, cfg, st)) : null;
+      }
       if (myToken !== this.token || !this.active || this.over) return;
-      const uci = res ? pickBotMove(res, cfg) : null;
       const lowClock = this.timed && this.time[st.turn] < 15000;
       const target = lowClock ? 150 : cfg.minThink + Math.random() * (cfg.maxThink - cfg.minThink);
       const wait = Math.max(0, target - (performance.now() - t0));
@@ -3574,7 +4256,7 @@
       if (n < 10) { showToast(`${this.bot.name}: "Too early for a draw!"`); return; }
       this.offering = true;
       const myToken = this.token;
-      const res = await this.engine.search(stateToFen(states[n]), { depth: 4, multipv: 1 });
+      const res = await this.engine.search(stateToFen(states[n]), { depth: 4, multipv: 1, chess960: !!states[n].c960 });
       if (myToken !== this.token || !this.active || this.over) return;
       this.offering = false;
       const botEval = res && res.lines[0] ? -res.lines[0].score : 0;
@@ -3587,6 +4269,7 @@
 
     finish(end) {
       if (this.over) return;
+      this.lastUserColor = this.userColor;
       this.token++;
       this.over = true; this.active = false;
       this.thinking = false; this.offering = false;
@@ -3638,7 +4321,9 @@
   function openGameSetup() {
     const card = document.getElementById("gameSetupCard");
     const render = () => {
-      const botsHtml = BOTS.map(b => `
+      const botsHtml = BOT_TIERS.map((tier, ti) => {
+        const group = BOTS.filter(b => b.tier === ti);
+        return `<div class="bot-tier">${tier}</div>` + group.map(b => `
         <div class="bot-card ${Game.setup.bot === b.id ? "selected" : ""}" data-bot="${b.id}">
           <img class="avatar-lg" alt="${b.name}" src="${b.avatar}">
           <div>
@@ -3646,13 +4331,19 @@
             <div class="bot-sub">${b.tagline}</div>
           </div>
         </div>`).join("");
+      }).join("");
+      const variants = [["standard", "♟ Standard"], ["chess960", "🎲 Chess960"]]
+        .map(([k, l]) => `<button type="button" data-variant="${k}" class="${Game.setup.variant === k ? "active" : ""}">${l}</button>`).join("");
+      const posInput = Game.setup.variant === "chess960"
+        ? `<input id="c960Num" type="number" min="0" max="959" inputmode="numeric" placeholder="Position 0–959 (blank = random)" value="${Game.setup.c960n}" class="c960-input">` : "";
       const colors = [["w", "⬜ White"], ["random", "🎲 Random"], ["b", "⬛ Black"]]
         .map(([k, l]) => `<button type="button" data-color="${k}" class="${Game.setup.color === k ? "active" : ""}">${l}</button>`).join("");
       const times = TIME_CONTROLS
         .map(t => `<button type="button" data-time="${t.key}" class="${Game.setup.time === t.key ? "active" : ""}">${t.label}</button>`).join("");
       card.innerHTML = `
         <h3>Play a game</h3>
-        <div><div class="modal-label">Opponent</div>${botsHtml}</div>
+        <div><div class="modal-label">Game type</div><div class="seg">${variants}</div>${posInput}</div>
+        <div><div class="modal-label">Opponent (Elo is approximate)</div><div class="bot-list">${botsHtml}</div></div>
         <div><div class="modal-label">Play as</div><div class="seg">${colors}</div></div>
         <div><div class="modal-label">Time</div><div class="seg">${times}</div></div>
         <div class="modal-actions">
@@ -3660,6 +4351,9 @@
           <button type="button" class="primary-btn" id="setupStart">Start game</button>
         </div>`;
       card.querySelectorAll("[data-bot]").forEach(el => el.onclick = () => { Game.setup.bot = el.dataset.bot; render(); });
+      card.querySelectorAll("[data-variant]").forEach(el => el.onclick = () => { Game.setup.variant = el.dataset.variant; render(); });
+      const numEl = document.getElementById("c960Num");
+      if (numEl) numEl.oninput = () => { Game.setup.c960n = numEl.value; };
       card.querySelectorAll("[data-color]").forEach(el => el.onclick = () => { Game.setup.color = el.dataset.color; render(); });
       card.querySelectorAll("[data-time]").forEach(el => el.onclick = () => { Game.setup.time = el.dataset.time; render(); });
       document.getElementById("setupCancel").onclick = () => closeModal("gameSetupModal");
@@ -4141,6 +4835,12 @@
   async function refreshMastersDatabase(state) {
     const token = ++mastersViewToken;
     const status = document.getElementById("mastersDbStatus");
+    if (state.c960) {
+      status.textContent = "Opening explorer is not available for Chess960.";
+      document.getElementById("mastersDbMoves").innerHTML = "";
+      document.getElementById("mastersDbGames").innerHTML = "";
+      return;
+    }
     status.textContent = "Checking the Masters database…";
     const data = await fetchMastersPosition(stateToFen(state));
     renderMastersDatabase(data, token);
@@ -4182,6 +4882,35 @@
     document.getElementById("openingName").textContent = o.name;
     document.getElementById("openingEco").textContent = o.eco;
   }
+
+  function renderMoveExplain(rec) {
+    const el = document.getElementById("moveExplain");
+    if (!el) return;
+    const idx = currentPly - 1;
+    if (!rec || !rec.classInfo || Game.active || !window.GM_Explain || idx < 0) { el.hidden = true; return; }
+    try {
+      el.innerHTML = GM_Explain.explainMove({
+        stBefore: states[idx], stAfter: states[currentPly], move: rec.move, rec,
+        prevRec: idx > 0 ? movesHistory[idx - 1] : null, ply: currentPly, history: movesHistory
+      });
+      el.dir = GM_Explain.lang() === "ar" ? "rtl" : "ltr";
+      el.hidden = false;
+    } catch (err) { console.error(err); el.hidden = true; }
+  }
+
+  function renderPlayerProfile() {
+    const el = document.getElementById("profilePanel");
+    if (!el || !window.GM_Explain) return;
+    if (Game.active || reviewRunning || movesHistory.length < 6 || movesHistory.some(m => !m.classInfo)) { el.hidden = true; return; }
+    try {
+      GM_Explain.renderProfile(el, states, movesHistory, Game.lastUserColor || null, movesHistory.map(m => m.san).join(" "));
+    } catch (err) { console.error(err); el.hidden = true; }
+  }
+
+  window.GM_refreshExplain = () => {
+    renderMoveExplain(currentPly > 0 ? movesHistory[currentPly - 1] : null);
+    renderPlayerProfile();
+  };
 
   function goToPly(ply) {
     if (Game.active) ply = states.length - 1;
@@ -4231,6 +4960,7 @@
       verdictEl.innerHTML = `<span>Tap any piece on the board to play &amp; analyze live.</span>`;
     }
 
+    renderMoveExplain(rec);
     renderBoard();
     renderMoveList();
     renderEvalGraph();
@@ -4305,10 +5035,12 @@
 
     document.getElementById("bottomAcc").textContent = "Accuracy: " + (flipped ? bAcc : wAcc);
     document.getElementById("topAcc").textContent = "Accuracy: " + (flipped ? wAcc : bAcc);
+    renderPlayerProfile();
   }
 
   function loadPgnText(pgn) {
     Game.abort();
+    Game.lastUserColor = null;
     Game.clearNames();
     let body = pgn
       .replace(/\[[^\]]*\]/g, " ")
@@ -4422,6 +5154,7 @@
     } finally {
       reviewRunning = false;
       btn.disabled = false;
+      renderPlayerProfile();
     }
   }
 
@@ -4548,6 +5281,14 @@
       pgn += m.san + " ";
     });
     if (!pgn.trim()) { showToast("No moves to copy yet."); return; }
+    if (states[0] && states[0].c960) {
+      const f = stateToFen(states[0]).split(" ");
+      const back = [0,1,2,3,4,5,6,7].map(i => states[0].board[i][1].toLowerCase()).join("");
+      const rooks = states[0].rooks;
+      const letters = (col) => "abcdefgh"[col % 8];
+      f[2] = letters(rooks.wK).toUpperCase() + letters(rooks.wQ).toUpperCase() + letters(rooks.bK) + letters(rooks.bQ);
+      pgn = `[Variant "Chess960"]\n[SetUp "1"]\n[FEN "${f.join(" ")}"]\n\n` + pgn;
+    }
     copyTextSafe(pgn.trim());
   };
 
