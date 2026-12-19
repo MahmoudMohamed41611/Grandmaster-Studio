@@ -6698,6 +6698,8 @@ const bots=[['nano','Nano',100,'Beginner','Random beginner'],['pixel','Pixel',25
   let activeMatchKey = '';
   let moveFeed = [];
   let replayTimer = null;
+  let humanMoveResolver = null;
+  const PLAYER = { id: 'human-player', name: 'You', elo: 'Player', tier: 'Human' };
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
@@ -6787,8 +6789,9 @@ const bots=[['nano','Nano',100,'Beginner','Random beginner'],['pixel','Pixel',25
   }
 
   function createBracket(rosterKey, speedMs) {
-    const pool = buildEntrants(rosterKey);
-    // Shuffle entrants for random tournament seeding draw
+    const pool = buildEntrants(rosterKey).slice(0, 7);
+    pool.push({ ...PLAYER });
+    // Shuffle the player and seven bots together for a genuine random draw
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -6898,6 +6901,120 @@ const bots=[['nano','Nano',100,'Beginner','Random beginner'],['pixel','Pixel',25
     }
   }
 
+  function waitForHumanMove(st) {
+    return new Promise(resolve => {
+      const boardEl = $('arenaProBoard');
+      let selected = null;
+      const legal = C.generateLegalMoves(st);
+      const paint = () => {
+        renderLiveBoard(st, null);
+        const squares = boardEl.querySelectorAll('.arena-pro-square');
+        squares.forEach((cell, idx) => {
+          cell.style.cursor = 'pointer';
+          if (selected !== null && idx === selected) cell.style.outline = '3px solid #e0b84f';
+          if (selected !== null && legal.some(m => m.from === selected && m.to === idx)) cell.style.boxShadow = 'inset 0 0 0 3px rgba(65,190,120,.8)';
+          cell.addEventListener('click', () => {
+            const piece = st.board[idx];
+            if (selected === null) {
+              if (piece && piece[0] === 'w' && legal.some(m => m.from === idx)) {
+                selected = idx; paint();
+              }
+              return;
+            }
+            if (piece && piece[0] === 'w' && legal.some(m => m.from === idx)) {
+              selected = idx; paint(); return;
+            }
+            let candidates = legal.filter(m => m.from === selected && m.to === idx);
+            if (!candidates.length) { selected = null; paint(); return; }
+            const move = candidates.find(m => m.promo === 'q') || candidates[0];
+            boardEl.querySelectorAll('.arena-pro-square').forEach(x => x.replaceWith(x.cloneNode(true)));
+            humanMoveResolver = null;
+            resolve({ move });
+          }, { once: true });
+        });
+      };
+      humanMoveResolver = resolve;
+      paint();
+    });
+  }
+
+  async function playHumanBotGame(bot, matchTitle, speedMs) {
+    let st = C.createInitialState();
+    let plies = 0;
+    let lastMove = null;
+    const seenMap = new Map();
+    const pgnSans = [];
+    moveFeed = [];
+    $('arenaProLive').hidden = false;
+    $('arenaProLiveTitle').textContent = `You vs ${bot.name} (${bot.elo})`;
+    $('arenaProLiveMeta').textContent = `${matchTitle} · You play White. Tap a piece, then its destination.`;
+    $('arenaProTopBot').textContent = `⬛ ${bot.name} (${bot.elo})`;
+    $('arenaProBottomBot').textContent = '⬜ You';
+    $('arenaProFeed').innerHTML = '';
+    const booted = await window.GM_ArenaEngine.boot();
+    if (!booted) throw new Error('Stockfish worker failed to boot. Keep stockfish-19-lite-single.js beside index.html.');
+
+    while (plies < 180) {
+      if (stopRequested) return { aborted: true };
+      const posKey = C.stateToFen(st).split(' ').slice(0, 4).join(' ');
+      seenMap.set(posKey, (seenMap.get(posKey) || 0) + 1);
+      const terminal = checkTerminal(st, plies, seenMap);
+      if (terminal) return { ...terminal, plies, pgnSans };
+
+      if (st.turn === 'w') {
+        $('arenaProLiveMeta').textContent = `${matchTitle} · Your move (White)`;
+        const picked = await waitForHumanMove(st);
+        if (picked?.aborted || stopRequested) return { aborted: true };
+        const move = picked.move;
+        const san = C.moveToSan(st, move, C.generateLegalMoves(st));
+        st = C.makeMove(st, move); lastMove = move; plies++; pgnSans.push(san);
+        pushFeedLine(`${Math.ceil(plies / 2)}. ${san}  (You)`);
+      } else {
+        $('arenaProLiveMeta').textContent = `${matchTitle} · ${bot.name} is thinking…`;
+        const uci = await window.GM_ArenaEngine.chooseMove(bot.id, st);
+        if (stopRequested) return { aborted: true };
+        const move = uci ? C.uciToMove(st, uci) : null;
+        if (!move) return { winnerColor: 'w', reason: 'Bot forfeits', plies, pgnSans };
+        const san = C.moveToSan(st, move, C.generateLegalMoves(st));
+        st = C.makeMove(st, move); lastMove = move; plies++; pgnSans.push(san);
+        pushFeedLine(`${Math.ceil(plies / 2)}... ${san}  (${bot.name})`);
+      }
+      renderLiveBoard(st, lastMove);
+      $('arenaProLiveMeta').textContent = `${matchTitle} · Move ${Math.ceil(plies / 2)} (${plies} plies)`;
+      await new Promise(r => setTimeout(r, Math.max(15, Number($('arenaProSpeed')?.value || speedMs || 60))));
+    }
+    return { winnerColor: null, reason: '180-ply limit', plies, pgnSans };
+  }
+
+  async function resolveHumanMatch(match, roundName, matchIdx) {
+    const playerIsA = match.a?.id === PLAYER.id;
+    const bot = playerIsA ? match.b : match.a;
+    const label = `${roundName} · Your Match`;
+    let gameRes = await playHumanBotGame(bot, label, state.speedMs);
+    if (gameRes.aborted) return false;
+    let playerWon = gameRes.winnerColor === 'w';
+    let botWon = gameRes.winnerColor === 'b';
+    let tiebreak = false;
+    if (!playerWon && !botWon) {
+      tiebreak = true;
+      pushFeedLine('🤝 Draw! Sudden-death replay with colors reversed is not available in this player board; replay this round to decide it.');
+      state.status = 'paused';
+      saveState();
+      $('arenaProLiveMeta').textContent = 'Draw — tournament paused. Resume to replay this round.';
+      return false;
+    }
+    const winner = playerWon ? { ...PLAYER } : bot;
+    const loser = playerWon ? bot : { ...PLAYER };
+    match.winner = winner; match.loser = loser;
+    match.reason = gameRes.reason; match.tiebreak = tiebreak;
+    match.plies = gameRes.plies; match.pgnSans = gameRes.pgnSans;
+    match.resultText = `${winner.name} def. ${loser.name}`;
+    if (winner.id !== PLAYER.id) stats.botWins[winner.id] = (stats.botWins[winner.id] || 0) + 1;
+    pushFeedLine(playerWon ? '🏆 You advance to the next round!' : `❌ ${bot.name} eliminates you. The tournament continues in spectator mode.`);
+    saveState();
+    return true;
+  }
+
   function pushFeedLine(text) {
     moveFeed.push(text);
     const feedEl = $('arenaProFeed');
@@ -7002,7 +7119,7 @@ ${movesStr} ${res}`;
       .sort((a, b) => (b.titles - a.titles) || (b.wins - a.wins) || (b.elo - a.elo));
 
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="4" class="arena-pro-muted">No completed bot matches yet. Start a tournament to crown the first champion!</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="arena-pro-muted">No completed matches yet. Enter a championship to begin!</td></tr>';
       return;
     }
     body.innerHTML = rows.map((r, idx) => `
@@ -7029,8 +7146,8 @@ ${movesStr} ${res}`;
 
     if (!state) {
       if (statusEl) { statusEl.textContent = 'Ready for Draw'; statusEl.classList.remove('gold'); }
-      if (infoEl) infoEl.textContent = 'Select a 8-bot field and pace, then launch an automated Bot vs Bot knockout championship with live Stockfish boards.';
-      if (startBtn) { startBtn.textContent = '🏆 Start Bot Tournament'; startBtn.disabled = false; }
+      if (infoEl) infoEl.textContent = 'Choose a division and pace. You are entered automatically with seven bots in a live knockout championship.';
+      if (startBtn) { startBtn.textContent = '🏆 Enter Championship'; startBtn.disabled = false; }
       if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸ Pause'; }
       if (rosterSel) rosterSel.disabled = false;
       if (speedSel) speedSel.disabled = false;
@@ -7049,13 +7166,13 @@ ${movesStr} ${res}`;
         statusEl.classList.add('gold');
       }
       if (infoEl) {
-        infoEl.textContent = `${state.champion.name} conquered the 8-bot knockout field! Click any completed match below to load its PGN into the Analysis board, or start a new cup.`;
+        infoEl.textContent = `${state.champion.name} won the championship! Click any completed match below to load its PGN into the Analysis board, or start a new cup.`;
       }
       if (startBtn) { startBtn.textContent = '🔄 New Bot Tournament'; startBtn.disabled = false; }
       if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸ Pause'; }
     } else if (isRunning) {
       if (statusEl) { statusEl.textContent = '● Tournament Live'; statusEl.classList.add('gold'); }
-      if (infoEl) infoEl.textContent = `Simulating ${state.rounds[state.roundIndex]?.name || 'matches'} live on the Stockfish board below…`;
+      if (infoEl) infoEl.textContent = `Playing ${state.rounds[state.roundIndex]?.name || 'matches'} live. Your matches require your moves; other matches run automatically…`;
       if (startBtn) { startBtn.textContent = 'Running…'; startBtn.disabled = true; }
       if (pauseBtn) { pauseBtn.disabled = false; pauseBtn.textContent = stopRequested ? 'Pausing…' : '⏸ Pause'; }
     } else {
@@ -7228,7 +7345,9 @@ ${movesStr} ${res}`;
           activeMatchKey = `${ri}-${mi}`;
           renderBracket();
 
-          const completed = await resolveMatch(match, round.name, mi);
+          const completed = (match.a?.id === PLAYER.id || match.b?.id === PLAYER.id)
+            ? await resolveHumanMatch(match, round.name, mi)
+            : await resolveMatch(match, round.name, mi);
           activeMatchKey = '';
           if (!completed || stopRequested) {
             state.status = 'paused';
@@ -7276,8 +7395,8 @@ ${movesStr} ${res}`;
   ui.innerHTML = `
     <div class="arena-pro-hero">
       <div class="arena-pro-kicker">GRANDMASTER STUDIO · AUTOMATED ENGINE CHAMPIONSHIP</div>
-      <h2>🏆 Bot Arena Championship (Bot vs Bot)</h2>
-      <p>Watch an 8-bot single-elimination tournament unfold live on the board. Every match is played move-by-move between the studio's Stockfish-powered bots with automatic tiebreaks, live evaluation, and full PGN game review.</p>
+      <h2>🏆 Grandmaster Arena Championship</h2>
+      <p>You are one of the eight entrants alongside seven bots. Play your own knockout matches on the live board; the remaining bot-vs-bot games are played automatically until a champion is crowned.</p>
 
       <div class="arena-pro-controls-bar">
         <select id="arenaProRoster" class="arena-pro-select" aria-label="Tournament Division">
@@ -7291,12 +7410,12 @@ ${movesStr} ${res}`;
           <option value="65" selected>Fast Broadcast (65ms/move)</option>
           <option value="15">Blitz Sim (15ms/move)</option>
         </select>
-        <button type="button" class="arena-pro-btn primary" id="arenaProStart">🏆 Start Bot Tournament</button>
+        <button type="button" class="arena-pro-btn primary" id="arenaProStart">🏆 Enter Championship</button>
         <button type="button" class="arena-pro-btn" id="arenaProPause" disabled>⏸ Pause</button>
         <button type="button" class="arena-pro-btn" id="arenaProReset">↺ New Bracket</button>
       </div>
 
-      <p class="arena-pro-muted" id="arenaProInfo">Select a division and pace, then launch an automated Bot vs Bot knockout championship.</p>
+      <p class="arena-pro-muted" id="arenaProInfo">Enter the draw with seven bots. You will play every round you qualify for; other matches run automatically.</p>
 
       <div class="arena-pro-badges">
         <span class="arena-pro-status" id="arenaProStatus">Ready for Draw</span>
@@ -7359,12 +7478,14 @@ ${movesStr} ${res}`;
   $('arenaProPause').onclick = () => {
     if (!isRunning) return;
     stopRequested = true;
+    if (humanMoveResolver) { const done = humanMoveResolver; humanMoveResolver = null; done({ aborted: true }); }
     renderAll();
   };
 
   $('arenaProReset').onclick = () => {
     if (isRunning) {
       stopRequested = true;
+      if (humanMoveResolver) { const done = humanMoveResolver; humanMoveResolver = null; done({ aborted: true }); }
     }
     const rosterKey = $('arenaProRoster')?.value || 'all';
     const speedMs = Number($('arenaProSpeed')?.value || 65);
