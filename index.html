@@ -6010,8 +6010,9 @@
 </script>
 
 <style>
-  body:not([data-move-method="click"]) .square.has-piece,
-  body:not([data-move-method="click"]) .native-puzzle-square.has-piece { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+  body:not([data-move-method="click"]) .square,
+  body:not([data-move-method="click"]) .native-puzzle-square { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body:not([data-move-method="click"]) .square.has-piece, body:not([data-move-method="click"]) .native-puzzle-square.has-piece { cursor: grab; }
   .gm-drag-ghost { left: 0; top: 0; will-change: transform; position: fixed; z-index: 10000; pointer-events: none; display: flex; align-items: center; justify-content: center; }
   .gm-drag-ghost svg { width: 90%; height: 90%; }
   .gm-drag-halo { position: fixed; left: 0; top: 0; z-index: 9999; border-radius: 50%; background: rgba(0, 0, 0, 0.22); pointer-events: none; will-change: transform; }
@@ -6056,6 +6057,9 @@
     cleanup();
     const board = el.parentElement, sq = el.dataset.sq;
     const wasSelected = el.classList.contains("selected");
+    // Redrawing the board removes the touched element; capturing the pointer on the
+    // board itself keeps move/up events flowing so the touch never gets "dropped".
+    try { board.setPointerCapture(e.pointerId); } catch (_) {}
     if (!wasSelected) el.gmTap();           // dots appear as soon as you touch
     el = cell(board, sq);
     if (!el || !el.classList.contains("selected")) { swallow = { sq, until: performance.now() + 500 }; return; }
@@ -6065,7 +6069,7 @@
   document.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.ghost) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 3) return;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < (e.pointerType === "touch" ? 9 : 4)) return;
       const el = cell(drag.board, drag.sq);
       const piece = el?.querySelector(PIECE);
       if (!piece) { drag = null; return; }
@@ -6093,6 +6097,7 @@
     const from = cell(board, sq);
     if (!from || !from.classList.contains("selected")) return;
     if (!ghost) { if (wasSelected) from.gmTap(); return; }   // second tap deselects
+    if (to === from) { if (wasSelected) from.gmTap(); return; }
     if (to && isTarget(to)) {
       window.gmDropped = true;
       try { to.gmTap(); } finally { window.gmDropped = false; }
@@ -6100,6 +6105,7 @@
   });
 
   document.addEventListener("pointercancel", cleanup);
+  document.addEventListener("lostpointercapture", (e) => { if (drag && e.pointerId === drag.id) cleanup(); });
   document.addEventListener("dragstart", (e) => { if (e.target.closest?.(SQUARE)) e.preventDefault(); });
   document.addEventListener("click", (e) => {
     const el = e.target.closest?.(SQUARE);
