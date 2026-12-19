@@ -1180,14 +1180,341 @@
 
 <style id="arenaProStyles">
 /* Keep the original Arena visible unless the upgraded championship UI mounted successfully. */
-#botArenaPage.arena-pro-ready > .lab-hero,#botArenaPage.arena-pro-ready > .lab-panel{display:none!important}
-#arenaProUI{display:grid;gap:16px;margin-top:18px;color:var(--text,#e8edf5)}
-.arena-pro-hero{padding:22px;border:1px solid rgba(212,175,90,.28);border-radius:18px;background:radial-gradient(circle at 90% 0%,rgba(212,175,90,.16),transparent 42%),linear-gradient(135deg,rgba(22,34,49,.98),rgba(12,19,29,.98));}
-.arena-pro-kicker{font-size:11px;letter-spacing:.18em;color:#d7b76b;font-weight:800}.arena-pro-hero h2{font-size:clamp(24px,5vw,34px);margin:8px 0}.arena-pro-hero p,.arena-pro-muted{color:#aab7c7;font-size:13px;line-height:1.55}
-.arena-pro-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.arena-pro-btn{border:1px solid #46566a;background:#1b2a3a;color:#eaf1fa;border-radius:10px;padding:11px 15px;font-weight:750;cursor:pointer}.arena-pro-btn.primary{background:linear-gradient(135deg,#d8b45d,#9c7730);border-color:#e6c875;color:#161616}.arena-pro-btn:disabled{opacity:.45;cursor:not-allowed}
-.arena-pro-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.arena-pro-panel{border:1px solid var(--border,rgba(150,170,195,.2));background:var(--panel,rgba(20,30,43,.8));border-radius:15px;padding:15px;min-width:0}.arena-pro-panel h3{margin:0 0 12px;font-size:15px}.arena-pro-round{display:grid;gap:8px}.arena-pro-match{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:10px;background:rgba(120,145,175,.09);font-size:12px}.arena-pro-match .winner{color:#e6c875;font-weight:800}.arena-pro-match small{color:#98a8ba;display:block;margin-top:3px}.arena-pro-status{display:inline-flex;padding:4px 7px;border-radius:99px;background:rgba(120,145,175,.13);font-size:10px;color:#bac8d8;white-space:nowrap}
-.arena-pro-live[hidden]{display:none!important}.arena-pro-live{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.8fr);gap:16px;align-items:start}.arena-pro-board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #27384a;border-radius:8px;overflow:hidden;max-width:440px;margin:auto}.arena-pro-square{display:grid;place-items:center;font-size:clamp(19px,5vw,36px);line-height:1;aspect-ratio:1}.arena-pro-square.light{background:#e8dfca}.arena-pro-square.dark{background:#789078}.arena-pro-square.last{box-shadow:inset 0 0 0 3px #e6c45d}.arena-pro-feed{max-height:260px;overflow:auto;display:grid;gap:5px;font-size:12px;color:#c6d1df}.arena-pro-feed div{padding:6px 8px;border-radius:7px;background:rgba(120,145,175,.08)}
-@media(max-width:720px){.arena-pro-grid{grid-template-columns:1fr}.arena-pro-live{grid-template-columns:1fr}.arena-pro-panel{padding:12px}}
+#botArenaPage.arena-pro-ready > .lab-hero,
+#botArenaPage.arena-pro-ready > .lab-panel { display: none !important; }
+
+#arenaProUI {
+  display: grid;
+  gap: 16px;
+  margin-top: 10px;
+  color: var(--text-main, #f4f4f2);
+}
+
+.arena-pro-hero {
+  padding: 20px 22px;
+  border: 1px solid rgba(212, 175, 90, 0.35);
+  border-radius: 16px;
+  background: radial-gradient(circle at 90% 0%, rgba(212, 175, 90, 0.16), transparent 45%),
+              linear-gradient(135deg, rgba(28, 36, 26, 0.98), rgba(20, 19, 17, 0.98));
+  box-shadow: var(--shadow-md);
+}
+.arena-pro-kicker {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #e6c875;
+  font-weight: 800;
+}
+.arena-pro-hero h2 {
+  font-size: clamp(22px, 4.5vw, 32px);
+  margin: 6px 0 8px;
+}
+.arena-pro-hero p, .arena-pro-muted {
+  color: var(--text-muted, #aba7a0);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 4px 0;
+}
+
+.arena-pro-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.arena-pro-select {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.arena-pro-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.arena-pro-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.arena-pro-btn.primary {
+  background: linear-gradient(135deg, #e0be66, #a67f32);
+  border-color: #f0d484;
+  color: #141310;
+  font-weight: 800;
+}
+.arena-pro-btn.primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.arena-pro-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.arena-pro-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.arena-pro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  color: #dcd9d0;
+  white-space: nowrap;
+}
+.arena-pro-status.gold {
+  background: rgba(216, 180, 93, 0.16);
+  border-color: rgba(216, 180, 93, 0.45);
+  color: #f0d484;
+}
+
+.arena-pro-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.arena-pro-panel {
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+  box-shadow: var(--shadow-md);
+}
+.arena-pro-panel h3 {
+  margin: 0 0 11px;
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.arena-pro-round {
+  display: grid;
+  gap: 9px;
+}
+.arena-pro-match {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.arena-pro-match.active-match {
+  border-color: #e6c875;
+  box-shadow: 0 0 0 1px rgba(230, 200, 117, 0.35);
+}
+.arena-pro-match-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.arena-pro-bot-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.arena-pro-bot-chip img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+.arena-pro-bot-chip strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arena-pro-bot-chip .winner {
+  color: #f0d484;
+  font-weight: 800;
+}
+.arena-pro-bot-chip .loser {
+  opacity: 0.55;
+}
+.arena-pro-elo {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.arena-pro-match-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.arena-pro-watch-btn {
+  padding: 3px 8px;
+  font-size: 10.5px;
+  border-radius: 6px;
+  background: rgba(129, 182, 76, 0.16);
+  border: 1px solid rgba(129, 182, 76, 0.45);
+  color: #b7eb84;
+}
+
+.arena-pro-live[hidden] { display: none !important; }
+.arena-pro-live {
+  display: grid;
+  grid-template-columns: minmax(260px, 440px) minmax(240px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.arena-pro-live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.arena-pro-player-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 6px 0;
+}
+.arena-pro-board-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+}
+.arena-pro-eval {
+  width: 16px;
+  min-width: 16px;
+  background: #23211e;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  position: relative;
+  overflow: hidden;
+}
+.arena-pro-eval-white {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: #f2f2f2;
+  transition: height 0.25s ease;
+}
+.arena-pro-board {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--sq-dark);
+  box-shadow: var(--shadow-md);
+}
+.arena-pro-square {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+.arena-pro-square.light { background: var(--sq-light); }
+.arena-pro-square.dark { background: var(--sq-dark); }
+.arena-pro-square.last::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sq-last);
+  pointer-events: none;
+}
+.arena-pro-piece {
+  width: 84%;
+  height: 84%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.arena-pro-piece svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.arena-pro-feed {
+  max-height: 310px;
+  overflow-y: auto;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: #dcd9d0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.arena-pro-feed div {
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+.arena-pro-feed-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.arena-pro-standings {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.arena-pro-standings th, .arena-pro-standings td {
+  padding: 7px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.arena-pro-standings th {
+  color: var(--text-muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 820px) {
+  .arena-pro-grid { grid-template-columns: 1fr; }
+  .arena-pro-live { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
@@ -6334,36 +6661,749 @@ const bots=[['nano','Nano',100,'Beginner','Random beginner'],['pixel','Pixel',25
 
 
 <script id="grandmasterArenaProController">
-(()=>{'use strict';
-const $=id=>document.getElementById(id),root=$('botArenaPage');if(!root)return;
-if(!window.GM_ArenaEngine||!window.ChessCore){console.warn('Arena championship started without a complete chess engine.');}
-const C=window.ChessCore,STORE='gmStudioArenaPlayerChampionshipV3',RECORD='gmStudioArenaPlayerRecordV3';
-const glyph={wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'};
-const engineBots=window.GM_ArenaEngine?.bots||[];const preferred=['pixel','omar','ahmed','karim','layla','nour','yara'];const entrants=preferred.map(id=>engineBots.find(b=>b.id===id)).filter(Boolean);if(entrants.length<7)engineBots.filter(b=>!preferred.includes(b.id)&&b.id!=='stockfish'&&b.id!=='titan'&&b.id!=='oracle').slice(0,7-entrants.length).forEach(b=>entrants.push(b));
-const player={id:'player',name:'YOU',elo:null,isPlayer:true};let data=null,busy=false,moveFeed=[];
-try{data=JSON.parse(localStorage.getItem(STORE)||'null');if(data&&(!Array.isArray(data.rounds)||data.rounds.length!==3||!data.rounds[0]?.matches||!Array.isArray(data.rounds[0].matches)))data=null}catch(_){data=null}
-let record={w:0,d:0,l:0};try{record={...record,...JSON.parse(localStorage.getItem(RECORD)||'{}')}}catch(_){}
-const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(data));localStorage.setItem(RECORD,JSON.stringify(record))}catch(_){}},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function fresh(){const pool=entrants.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}pool.push(player);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return{id:'player-arena-'+Date.now(),stage:'ready',roundIndex:0,eliminated:false,champion:null,rounds:[{name:'Round of 8',matches:Array.from({length:4},(_,i)=>makeMatch(pool[i*2],pool[i*2+1]))},{name:'Semifinals',matches:Array.from({length:2},()=>makeMatch(null,null))},{name:'Grand Final',matches:[makeMatch(null,null)]}],createdAt:Date.now()}}
-function makeMatch(a,b){return{a,b,winner:null,result:null,plies:0,pgn:[],humanAttempts:0}}
-function isPlayer(x){return !!x?.isPlayer||x?.id==='player'}function name(x){return x?(isPlayer(x)?'You':x.name):'TBD'}
-function renderBracket(){const h=$('arenaProBracket');if(!h||!data)return;h.innerHTML=data.rounds.map((r,ri)=>`<div class="arena-pro-panel"><h3>${r.name}</h3><div class="arena-pro-round">${r.matches.map((m,mi)=>`<div class="arena-pro-match"><div><strong class="${m.winner&&m.winner.id===m.a?.id?'winner':''}">${esc(name(m.a))}</strong><small>vs</small><strong class="${m.winner&&m.winner.id===m.b?.id?'winner':''}">${esc(name(m.b))}</strong></div><span class="arena-pro-status">${m.winner?`✓ ${esc(name(m.winner))} advances`:m.a&&m.b?(isPlayer(m.a)||isPlayer(m.b)?'Your match':'Ready'):'Waiting'}</span></div>`).join('')}</div></div>`).join('')}
-function renderBoard(st,last){const el=$('arenaProBoard');if(!el||!st)return;el.innerHTML='';for(let sq=0;sq<64;sq++){const p=st.board[sq],d=document.createElement('div');d.className='arena-pro-square '+((Math.floor(sq/8)+sq%8)%2?'dark':'light')+((last&&(last.from===sq||last.to===sq))?' last':'');d.textContent=p?(glyph[p]||''):'';el.appendChild(d)}}
-function feed(s){moveFeed.push(s);const el=$('arenaProFeed');if(el)el.innerHTML=moveFeed.slice(-36).map(x=>`<div>${esc(x)}</div>`).join('')}
-function render(){const status=$('arenaProStatus'),info=$('arenaProInfo'),start=$('arenaProStart'),challenge=$('arenaProChallenge');if(!data){status.textContent='Not started';info.textContent='You enter the draw from the first round. The other matches are played by the bots.';start.textContent='Draw Championship';challenge.disabled=true;return}const stage=data.stage;status.textContent=stage==='running'?'Tournament in progress':stage==='playing'?'Your match is ready':stage==='champion'?'Champion decided':stage==='finished'?'Tournament complete':stage==='eliminated'?'Eliminated':'Draw complete';info.textContent=stage==='champion'?`${name(data.champion)} won the tournament.`:stage==='finished'?`Champion: ${name(data.champion)}. Your result: ${data.playerResult||'Eliminated'}.`:stage==='eliminated'?'You are out, but the remaining bot matches continue until a champion is crowned.':stage==='playing'?'Your match is ready. Play it on the main chess board; the result advances the bracket automatically.':`You are entered from the ${data.rounds[0].name}. Win each round to reach the title.`;start.textContent=stage==='ready'?'Start / Resume':stage==='playing'?'Launch Your Match':stage==='running'?'Tournament Running':'New Championship';challenge.disabled=stage!=='champion';$('arenaProRecord').textContent=`${record.w}W · ${record.d}D · ${record.l}L`;renderBracket()}
-function endResult(st,plies,seen){const legal=C.generateLegalMoves(st);if(!legal.length)return C.inCheck(st,st.turn)?{winner:st.turn==='w'?'b':'w',reason:'Checkmate'}:{winner:null,reason:'Stalemate'};if((st.halfmove||0)>=100)return{winner:null,reason:'50-move rule'};const k=C.stateToFen(st).split(' ').slice(0,4).join(' ');if((seen.get(k)||0)>=3)return{winner:null,reason:'Threefold repetition'};if(plies>=120)return{winner:null,reason:'Move limit'};return null}
-async function playBots(a,b,gameNo){let st=C.createInitialState(),last=null,plies=0,seen=new Map(),sans=[];moveFeed=[];$('arenaProLive').hidden=false;renderBoard(st,null);$('arenaProLiveTitle').textContent=`${name(a)} vs ${name(b)}`;$('arenaProLiveMeta').textContent=`${gameNo} · Bot match`;$('arenaProFeed').innerHTML='';const boot=await window.GM_ArenaEngine.boot();if(!boot)throw Error('Stockfish worker could not start. Make sure stockfish-19-lite-single.js is beside the HTML file and the page is served correctly.');while(plies<120){const fen=C.stateToFen(st),k=fen.split(' ').slice(0,4).join(' ');seen.set(k,(seen.get(k)||0)+1);const done=endResult(st,plies,seen);if(done)return{...done,plies,sans};const bot=st.turn==='w'?a:b,uci=await window.GM_ArenaEngine.chooseMove(bot.id,st),mv=uci&&C.uciToMove(st,uci);if(!mv)throw Error(`${bot.name} could not produce a legal move.`);const san=C.moveToSan(st,mv,C.generateLegalMoves(st));st=C.makeMove(st,mv);last=mv;plies++;sans.push(san);renderBoard(st,last);feed(`${Math.ceil(plies/2)}${plies%2?'.':'…'} ${bot.name}: ${san}`);$('arenaProLiveMeta').textContent=`${a.name} vs ${b.name} · ${plies} half-moves`;await new Promise(r=>setTimeout(r,24))}return{winner:null,reason:'Move limit',plies,sans}}
-function winnerFrom(r,a,b){return r.winner==='w'?a:r.winner==='b'?b:null}
-async function playBotMatch(m,ri,mi){let r=await playBots(m.a,m.b,`${data.rounds[ri].name} · Match ${mi+1}`),w=winnerFrom(r,m.a,m.b),why=r.reason;if(!w){$('arenaProLiveMeta').textContent='Draw — playing Armageddon tiebreak.';const t=await playBots(m.a,m.b,`${data.rounds[ri].name} · Match ${mi+1} · Tiebreak`);w=winnerFrom(t,m.a,m.b)||m.b;why=`Armageddon · ${t.reason}`}m.winner=w;m.result=`${name(w)} · ${why}`;m.plies=r.plies;m.pgn=r.sans||[];save();renderBracket();return w}
-function prepareNextRound(ri){const prev=data.rounds[ri-1],next=data.rounds[ri];next.matches.forEach((m,i)=>{m.a=prev.matches[i*2]?.winner||null;m.b=prev.matches[i*2+1]?.winner||null});data.roundIndex=ri;data.stage='ready';save()}
-async function advanceTournament(){if(busy||!data)return;busy=true;try{for(let ri=data.roundIndex;ri<3;ri++){const round=data.rounds[ri];for(let mi=0;mi<round.matches.length;mi++){const m=round.matches[mi];if(m.winner||!m.a||!m.b)continue;if(isPlayer(m.a)||isPlayer(m.b)){data.current={ri,mi};data.stage='playing';save();render();busy=false;document.getElementById('resClose')?.click();window.GM_StartArenaMatch(isPlayer(m.a)?m.b.id:m.a.id,{kind:'playerChampionship',tournamentId:data.id,roundIndex:ri,matchIndex:mi});return}await playBotMatch(m,ri,mi);save();renderBracket()}if(ri<2)prepareNextRound(ri+1)}data.champion=data.rounds[2].matches[0].winner||null;data.stage='champion';save();render();$('arenaProLive').hidden=false;$('arenaProLiveTitle').textContent=`🏆 ${name(data.champion)} is the Champion!`;$('arenaProLiveMeta').textContent='The championship is complete.';feed(`🏆 Champion: ${name(data.champion)}`)}catch(e){data.stage='ready';save();render();$('arenaProLive').hidden=false;$('arenaProLiveMeta').textContent=`Tournament paused: ${e.message}. Press Start / Resume to continue.`}finally{busy=false;render()}}
-$('arenaProStart').onclick=()=>{if(busy)return;if(!window.GM_ArenaEngine||!C){$('arenaProInfo').textContent='Chess engine is unavailable. Reload the complete HTML file and keep the Stockfish worker beside it.';return}if(entrants.length<7){$('arenaProInfo').textContent='Not enough built-in bots were found to create the bracket.';return}if(!data||['champion','finished','eliminated'].includes(data.stage)){data=fresh();save();render()}advanceTournament()};$('arenaProReset').onclick=()=>{if(busy)return;if(confirm('Reset the championship and draw a new bracket?')){data=null;localStorage.removeItem(STORE);$('arenaProLive').hidden=true;render()}};
-$('arenaProChallenge').onclick=()=>{if(data?.stage!=='champion'||!data.champion)return;window.GM_StartArenaMatch(data.champion.id,{kind:'championshipFinal',tournamentId:data.id,championId:data.champion.id})};
-window.GM_ArenaOnGameFinished=meta=>{if(meta.kind==='playerChampionship'&&data&&meta.tournamentId===data.id){const ri=meta.roundIndex,mi=meta.matchIndex,m=data.rounds[ri]?.matches[mi];if(!m||m.winner)return;record[meta.result==='win'?'w':meta.result==='draw'?'d':'l']++;if(meta.result==='draw'){m.humanAttempts=(m.humanAttempts||0)+1;save();render();$('arenaProLive').hidden=false;$('arenaProLiveTitle').textContent='🤝 Draw — replay required';$('arenaProLiveMeta').textContent='A knockout match cannot end in a draw. Your rematch will start shortly.';setTimeout(()=>{if(data?.id===meta.tournamentId&&data.stage==='playing'){document.getElementById('resClose')?.click();window.GM_StartArenaMatch(meta.botId,{kind:'playerChampionship',tournamentId:data.id,roundIndex:ri,matchIndex:mi})}},900);return}const userIsA=isPlayer(m.a);m.winner=meta.result==='win'?player:(userIsA?m.b:m.a);m.result=meta.result==='win'?'You advanced':`${name(m.winner)} eliminated you`;data.playerResult=meta.result;data.eliminated=meta.result==='loss';data.stage='ready';save();render();$('arenaProLive').hidden=false;$('arenaProLiveTitle').textContent=meta.result==='win'?'🎉 You advanced!':'Tournament continues';$('arenaProLiveMeta').textContent=meta.result==='win'?'Your next round will begin after the other matches are played.':'You are eliminated. The remaining bots will play out the bracket.';setTimeout(()=>advanceTournament(),650);return}
-if(meta.kind==='championshipFinal'&&data&&meta.tournamentId===data.id){record[meta.result==='win'?'w':meta.result==='draw'?'d':'l']++;data.finalResult=meta.result;data.stage='finished';save();render();$('arenaProLive').hidden=false;$('arenaProLiveTitle').textContent=meta.result==='win'?'👑 You defeated the champion!':meta.result==='draw'?'🤝 Championship drawn':'🏆 Champion defended the title';$('arenaProLiveMeta').textContent=`${meta.botName} · ${meta.reason}`}};
-const legacy=$('arenaRecord');if(legacy)legacy.closest('.lab-panel')?.classList.add('arena-legacy');
-const ui=document.createElement('div');ui.id='arenaProUI';ui.innerHTML=`<div class="arena-pro-hero"><div class="arena-pro-kicker">GRANDMASTER STUDIO · PLAYER CHAMPIONSHIP</div><h2>🏆 Grandmaster Arena — Your Road to the Title</h2><p>This time, you are an actual entrant from the first round. Play your own knockout matches on the main chess board; the other matches are played move-by-move by the bots. Win to advance. If you are eliminated, the tournament continues until its champion is crowned.</p><div class="arena-pro-actions"><button class="arena-pro-btn primary" id="arenaProStart">Draw Championship</button><button class="arena-pro-btn" id="arenaProReset">Reset Bracket</button><button class="arena-pro-btn" id="arenaProChallenge" disabled>Challenge Champion</button></div><p class="arena-pro-muted" id="arenaProInfo">You enter the draw from the first round. The other matches are played by the bots.</p><div class="arena-pro-actions"><span class="arena-pro-status" id="arenaProStatus">Not started</span><span class="arena-pro-status" id="arenaProRecord">0W · 0D · 0L</span></div></div><div class="arena-pro-grid" id="arenaProBracket"></div><div class="arena-pro-panel arena-pro-live" id="arenaProLive" hidden><div><h3 id="arenaProLiveTitle">Live Board</h3><p class="arena-pro-muted" id="arenaProLiveMeta">Waiting for the first match.</p><div class="arena-pro-board" id="arenaProBoard"></div></div><div><h3>Live notation</h3><div class="arena-pro-feed" id="arenaProFeed"></div></div></div><div class="arena-pro-panel"><h3>Championship rules</h3><p class="arena-pro-muted">• 8 entrants including you · Round of 8, Semifinals, Grand Final.<br>• Your match opens in Play vs Bot and is scored automatically when the game ends.<br>• The other games are played with legal moves by the site's Stockfish-powered bot system.<br>• A draw in your knockout match triggers a replay; bot draws use an Armageddon tiebreak.<br>• Your bracket and record are saved in this browser. Bot ratings are configured difficulty levels, not separate chess engines.</p></div>`;
-root.appendChild(ui);root.classList.add('arena-pro-ready');for(const old of Array.from(root.children)){if(old!==ui)old.hidden=true}if(data&&data.stage==='running')data.stage='ready';if(data&&data.stage==='playing')data.stage='ready';if(!window.GM_ArenaEngine||!C){$('arenaProInfo').textContent='Chess engine did not load. The championship interface is available, but matches cannot start until the engine loads.';$('arenaProStart').disabled=true}render();
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const root = $('botArenaPage');
+  if (!root) return;
+
+  const C = window.ChessCore;
+  const STORE_KEY = 'gmStudioBotArenaTournamentV4';
+  const STATS_KEY = 'gmStudioBotArenaStatsV4';
+
+  const ROSTERS = {
+    all: {
+      label: 'Grandmaster Open (All Tiers)',
+      ids: ['zizo', 'omar', 'ahmed', 'karim', 'layla', 'nour', 'yara', 'vector']
+    },
+    casual: {
+      label: 'Casual & Club Cup (400–1700)',
+      ids: ['zizo', 'mimi', 'omar', 'ahmed', 'salma', 'karim', 'layla', 'hassan']
+    },
+    masters: {
+      label: 'Super-GM Championship (1900–3200)',
+      ids: ['hassan', 'nour', 'tarek', 'yara', 'vector', 'titan', 'oracle', 'stockfish']
+    },
+    beginners: {
+      label: 'Rookie Arena (100–1300)',
+      ids: ['nano', 'pixel', 'zizo', 'mimi', 'omar', 'ahmed', 'salma', 'karim']
+    }
+  };
+
+  let state = null;
+  let stats = { tournaments: 0, botWins: {}, titles: {} };
+  let isRunning = false;
+  let stopRequested = false;
+  let activeMatchKey = '';
+  let moveFeed = [];
+  let replayTimer = null;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (saved && Array.isArray(saved.rounds) && saved.rounds.length === 3) {
+      state = saved;
+    }
+  } catch (_) { state = null; }
+
+  try {
+    const savedStats = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
+    if (savedStats && typeof savedStats === 'object') {
+      stats = {
+        tournaments: Number(savedStats.tournaments) || 0,
+        botWins: savedStats.botWins || {},
+        titles: savedStats.titles || {}
+      };
+    }
+  } catch (_) {}
+
+  function saveState() {
+    try {
+      if (state) localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      else localStorage.removeItem(STORE_KEY);
+      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    } catch (_) {}
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function getEngineBots() {
+    return Array.isArray(window.GM_ArenaEngine?.bots) ? window.GM_ArenaEngine.bots : [];
+  }
+
+  function getBotAvatar(botId) {
+    // Pull avatar from existing BOTS or generate clean badge fallback
+    const imgs = document.querySelectorAll('.avatar, .avatar-lg');
+    for (const img of imgs) {
+      if (img.alt && img.alt.toLowerCase() === String(botId).toLowerCase()) return img.src;
+    }
+    const colors = {
+      nano: '#7b6cd9', pixel: '#d9825b', zizo: '#4fa36c', mimi: '#c9588f',
+      omar: '#3d8fb8', ahmed: '#3b6e8f', salma: '#8a6fd1', karim: '#c9684a',
+      layla: '#2f9a8a', hassan: '#56627a', nour: '#b0833a', tarek: '#7a4a8f',
+      yara: '#a8384f', vector: '#243447', titan: '#4a2a2a', oracle: '#1f3d2e',
+      stockfish: '#111111'
+    };
+    const bg = colors[botId] || '#2f4538';
+    const letter = String(botId || 'B')[0].toUpperCase();
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='32' fill='${bg}'/><text x='32' y='41' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='28' fill='#fff'>${letter}</text></svg>`
+    );
+  }
+
+  function buildEntrants(rosterKey) {
+    const allBots = getEngineBots();
+    const spec = ROSTERS[rosterKey] || ROSTERS.all;
+    const picked = [];
+    for (const id of spec.ids) {
+      const found = allBots.find(b => b.id === id);
+      if (found) picked.push({ id: found.id, name: found.name, elo: found.elo, tier: found.tier });
+    }
+    for (const b of allBots) {
+      if (picked.length >= 8) break;
+      if (!picked.some(p => p.id === b.id)) {
+        picked.push({ id: b.id, name: b.name, elo: b.elo, tier: b.tier });
+      }
+    }
+    return picked.slice(0, 8);
+  }
+
+  function makeMatch(a, b) {
+    return {
+      a: a || null,
+      b: b || null,
+      winner: null,
+      loser: null,
+      resultText: '',
+      reason: '',
+      plies: 0,
+      pgnSans: [],
+      tiebreak: false
+    };
+  }
+
+  function createBracket(rosterKey, speedMs) {
+    const pool = buildEntrants(rosterKey);
+    // Shuffle entrants for random tournament seeding draw
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return {
+      id: 'arena-tourney-' + Date.now(),
+      rosterKey,
+      speedMs: Number(speedMs) || 60,
+      status: 'ready', // ready | running | paused | finished
+      roundIndex: 0,
+      champion: null,
+      rounds: [
+        {
+          name: 'Quarterfinals',
+          matches: [
+            makeMatch(pool[0], pool[1]),
+            makeMatch(pool[2], pool[3]),
+            makeMatch(pool[4], pool[5]),
+            makeMatch(pool[6], pool[7])
+          ]
+        },
+        {
+          name: 'Semifinals',
+          matches: [makeMatch(null, null), makeMatch(null, null)]
+        },
+        {
+          name: 'Grand Final',
+          matches: [makeMatch(null, null)]
+        }
+      ]
+    };
+  }
+
+  function hasMatingMaterial(board, color) {
+    let minors = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = board[i];
+      if (!p || p[0] !== color) continue;
+      if (p[1] === 'P' || p[1] === 'R' || p[1] === 'Q') return true;
+      if (p[1] === 'N' || p[1] === 'B') minors++;
+    }
+    return minors >= 2;
+  }
+
+  function checkTerminal(st, plies, seenMap) {
+    const legal = C.generateLegalMoves(st);
+    if (legal.length === 0) {
+      if (C.inCheck(st, st.turn)) {
+        return { winnerColor: st.turn === 'w' ? 'b' : 'w', reason: 'Checkmate' };
+      }
+      return { winnerColor: null, reason: 'Stalemate' };
+    }
+    if (!hasMatingMaterial(st.board, 'w') && !hasMatingMaterial(st.board, 'b')) {
+      return { winnerColor: null, reason: 'Insufficient material' };
+    }
+    if ((st.halfmove || 0) >= 100) {
+      return { winnerColor: null, reason: '50-move rule' };
+    }
+    const posKey = C.stateToFen(st).split(' ').slice(0, 4).join(' ');
+    if ((seenMap.get(posKey) || 0) >= 3) {
+      return { winnerColor: null, reason: 'Threefold repetition' };
+    }
+    if (plies >= 180) {
+      return { winnerColor: null, reason: '180-ply adjudication' };
+    }
+    return null;
+  }
+
+  function evaluateMaterialBalance(st) {
+    const vals = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+    let cp = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = st.board[i];
+      if (!p) continue;
+      cp += (p[0] === 'w' ? 1 : -1) * (vals[p[1]] || 0);
+    }
+    return cp;
+  }
+
+  function renderLiveBoard(st, lastMove) {
+    const boardEl = $('arenaProBoard');
+    if (!boardEl || !st) return;
+    const pieceMap = window.GM_PIECE_SVG || window.GM_STAUNTON_BASE || {};
+    boardEl.innerHTML = '';
+    for (let sq = 0; sq < 64; sq++) {
+      const r = Math.floor(sq / 8), c = sq % 8;
+      const cell = document.createElement('div');
+      cell.className = 'arena-pro-square ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      if (lastMove && (sq === lastMove.from || sq === lastMove.to)) {
+        cell.classList.add('last');
+      }
+      const p = st.board[sq];
+      if (p) {
+        const wrap = document.createElement('div');
+        wrap.className = 'arena-pro-piece';
+        if (window.gmPiece) window.gmPiece(wrap, pieceMap[p] || '');
+        else wrap.innerHTML = pieceMap[p] || '';
+        cell.appendChild(wrap);
+      }
+      boardEl.appendChild(cell);
+    }
+    const evalFill = $('arenaProEvalWhite');
+    if (evalFill) {
+      const cp = Math.max(-1000, Math.min(1000, evaluateMaterialBalance(st)));
+      const pct = 50 + 50 * (2 / (1 + Math.exp(-0.004 * cp)) - 1);
+      evalFill.style.height = Math.max(4, Math.min(96, pct)) + '%';
+    }
+  }
+
+  function pushFeedLine(text) {
+    moveFeed.push(text);
+    const feedEl = $('arenaProFeed');
+    if (!feedEl) return;
+    feedEl.innerHTML = moveFeed.slice(-60).map(line => `<div>${esc(line)}</div>`).join('');
+    feedEl.scrollTop = feedEl.scrollHeight;
+  }
+
+  function formatPgn(match) {
+    if (!match || !Array.isArray(match.pgnSans) || !match.pgnSans.length) return '';
+    const whiteName = match.a?.name || 'White';
+    const blackName = match.b?.name || 'Black';
+    const res = match.winner?.id === match.a?.id ? '1-0' : match.winner?.id === match.b?.id ? '0-1' : '1/2-1/2';
+    const movesStr = match.pgnSans.map((s, i) => (i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ` : '') + s).join(' ');
+    return `[Event "Grandmaster Studio Bot Championship"]
+[White "${whiteName}"]
+[Black "${blackName}"]
+[Result "${res}"]
+
+${movesStr} ${res}`;
+  }
+
+  function renderBracket() {
+    const grid = $('arenaProBracket');
+    if (!grid || !state) return;
+    grid.innerHTML = state.rounds.map((round, ri) => {
+      const cards = round.matches.map((m, mi) => {
+        const key = `${ri}-${mi}`;
+        const isCurrent = activeMatchKey === key;
+        const aWin = m.winner && m.a && m.winner.id === m.a.id;
+        const bWin = m.winner && m.b && m.winner.id === m.b.id;
+        const aLose = m.winner && m.a && m.winner.id !== m.a.id;
+        const bLose = m.winner && m.b && m.winner.id !== m.b.id;
+
+        const rowHtml = (bot, isW, isL, sideLabel) => {
+          if (!bot) {
+            return `<div class="arena-pro-match-row"><span class="arena-pro-muted">TBD</span><span class="arena-pro-elo">${sideLabel}</span></div>`;
+          }
+          return `
+            <div class="arena-pro-match-row">
+              <div class="arena-pro-bot-chip">
+                <img src="${getBotAvatar(bot.id)}" alt="${esc(bot.name)}" />
+                <strong class="${isW ? 'winner' : isL ? 'loser' : ''}">${isW ? '👑 ' : ''}${esc(bot.name)}</strong>
+                <span class="arena-pro-elo">(${bot.elo})</span>
+              </div>
+              <span class="arena-pro-elo">${isW ? '1' : isL ? '0' : sideLabel}</span>
+            </div>`;
+        };
+
+        const statusText = m.winner
+          ? `${m.reason}${m.tiebreak ? ' (TB)' : ''} · ${m.plies} plies`
+          : (m.a && m.b ? (isCurrent ? '● Playing live…' : 'Scheduled') : 'Awaiting previous round');
+
+        const reviewBtn = (m.winner && m.pgnSans && m.pgnSans.length)
+          ? `<button type="button" class="arena-pro-watch-btn" data-review-match="${ri}-${mi}">Analyze Game</button>`
+          : '';
+
+        return `
+          <div class="arena-pro-match ${isCurrent ? 'active-match' : ''}">
+            ${rowHtml(m.a, aWin, aLose, '⬜')}
+            ${rowHtml(m.b, bWin, bLose, '⬛')}
+            <div class="arena-pro-match-foot">
+              <span>${esc(statusText)}</span>
+              ${reviewBtn}
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="arena-pro-panel">
+          <h3><span>${esc(round.name)}</span><span class="arena-pro-elo">${round.matches.length} ${round.matches.length === 1 ? 'match' : 'matches'}</span></h3>
+          <div class="arena-pro-round">${cards}</div>
+        </div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-review-match]').forEach(btn => {
+      btn.onclick = () => {
+        const [ri, mi] = btn.dataset.reviewMatch.split('-').map(Number);
+        const match = state?.rounds?.[ri]?.matches?.[mi];
+        if (!match) return;
+        const pgn = formatPgn(match);
+        if (pgn && window.GrandmasterStudio?.loadAndReviewPgn) {
+          window.GrandmasterStudio.loadAndReviewPgn(pgn, `${match.a.name} vs ${match.b.name}`);
+          window.GM_SwitchView?.('analysis');
+        }
+      };
+    });
+  }
+
+  function renderStandings() {
+    const body = $('arenaProStandingsBody');
+    if (!body) return;
+    const allBots = getEngineBots();
+    const rows = allBots
+      .map(b => ({
+        name: b.name,
+        elo: b.elo,
+        titles: stats.titles[b.id] || 0,
+        wins: stats.botWins[b.id] || 0
+      }))
+      .filter(r => r.titles > 0 || r.wins > 0)
+      .sort((a, b) => (b.titles - a.titles) || (b.wins - a.wins) || (b.elo - a.elo));
+
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="4" class="arena-pro-muted">No completed bot matches yet. Start a tournament to crown the first champion!</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map((r, idx) => `
+      <tr>
+        <td><strong>#${idx + 1} ${esc(r.name)}</strong></td>
+        <td>${r.elo}</td>
+        <td>🏆 ${r.titles}</td>
+        <td>${r.wins}</td>
+      </tr>`).join('');
+  }
+
+  function renderAll() {
+    const statusEl = $('arenaProStatus');
+    const tourneyCountEl = $('arenaProTourneyCount');
+    const infoEl = $('arenaProInfo');
+    const startBtn = $('arenaProStart');
+    const pauseBtn = $('arenaProPause');
+    const rosterSel = $('arenaProRoster');
+    const speedSel = $('arenaProSpeed');
+
+    if (tourneyCountEl) {
+      tourneyCountEl.textContent = `Cups Completed: ${stats.tournaments}`;
+    }
+
+    if (!state) {
+      if (statusEl) { statusEl.textContent = 'Ready for Draw'; statusEl.classList.remove('gold'); }
+      if (infoEl) infoEl.textContent = 'Select a 8-bot field and pace, then launch an automated Bot vs Bot knockout championship with live Stockfish boards.';
+      if (startBtn) { startBtn.textContent = '🏆 Start Bot Tournament'; startBtn.disabled = false; }
+      if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸ Pause'; }
+      if (rosterSel) rosterSel.disabled = false;
+      if (speedSel) speedSel.disabled = false;
+      const bracketEl = $('arenaProBracket');
+      if (bracketEl) bracketEl.innerHTML = '';
+      renderStandings();
+      return;
+    }
+
+    if (rosterSel) { rosterSel.value = state.rosterKey; rosterSel.disabled = isRunning; }
+    if (speedSel) { speedSel.value = String(state.speedMs); speedSel.disabled = isRunning; }
+
+    if (state.status === 'finished' && state.champion) {
+      if (statusEl) {
+        statusEl.textContent = `🏆 Champion: ${state.champion.name} (${state.champion.elo})`;
+        statusEl.classList.add('gold');
+      }
+      if (infoEl) {
+        infoEl.textContent = `${state.champion.name} conquered the 8-bot knockout field! Click any completed match below to load its PGN into the Analysis board, or start a new cup.`;
+      }
+      if (startBtn) { startBtn.textContent = '🔄 New Bot Tournament'; startBtn.disabled = false; }
+      if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸ Pause'; }
+    } else if (isRunning) {
+      if (statusEl) { statusEl.textContent = '● Tournament Live'; statusEl.classList.add('gold'); }
+      if (infoEl) infoEl.textContent = `Simulating ${state.rounds[state.roundIndex]?.name || 'matches'} live on the Stockfish board below…`;
+      if (startBtn) { startBtn.textContent = 'Running…'; startBtn.disabled = true; }
+      if (pauseBtn) { pauseBtn.disabled = false; pauseBtn.textContent = stopRequested ? 'Pausing…' : '⏸ Pause'; }
+    } else {
+      if (statusEl) { statusEl.textContent = state.status === 'paused' ? '⏸ Paused' : 'Bracket Drawn'; statusEl.classList.remove('gold'); }
+      if (infoEl) infoEl.textContent = `Current stage: ${state.rounds[state.roundIndex]?.name || 'Quarterfinals'}. Press Resume Tournament to continue the bot matches.`;
+      if (startBtn) { startBtn.textContent = '▶ Resume Tournament'; startBtn.disabled = false; }
+      if (pauseBtn) { pauseBtn.disabled = true; pauseBtn.textContent = '⏸ Pause'; }
+    }
+
+    renderBracket();
+    renderStandings();
+  }
+
+  async function playSingleBotGame(whiteBot, blackBot, matchTitle, speedMs) {
+    let st = C.createInitialState();
+    let lastMove = null;
+    let plies = 0;
+    const seenMap = new Map();
+    const pgnSans = [];
+
+    moveFeed = [];
+    const liveBox = $('arenaProLive');
+    if (liveBox) liveBox.hidden = false;
+
+    $('arenaProLiveTitle').textContent = `${whiteBot.name} (${whiteBot.elo}) vs ${blackBot.name} (${blackBot.elo})`;
+    $('arenaProLiveMeta').textContent = `${matchTitle} · Starting game…`;
+    $('arenaProTopBot').textContent = `⬛ ${blackBot.name} (${blackBot.elo})`;
+    $('arenaProBottomBot').textContent = `⬜ ${whiteBot.name} (${whiteBot.elo})`;
+    $('arenaProFeed').innerHTML = '';
+    renderLiveBoard(st, null);
+
+    const booted = await window.GM_ArenaEngine.boot();
+    if (!booted) {
+      throw new Error('Stockfish worker failed to boot. Ensure stockfish-19-lite-single.js is alongside index.html.');
+    }
+
+    while (plies < 180) {
+      if (stopRequested) {
+        return { aborted: true };
+      }
+
+      const posKey = C.stateToFen(st).split(' ').slice(0, 4).join(' ');
+      seenMap.set(posKey, (seenMap.get(posKey) || 0) + 1);
+
+      const terminal = checkTerminal(st, plies, seenMap);
+      if (terminal) {
+        return { ...terminal, plies, pgnSans };
+      }
+
+      const activeBot = st.turn === 'w' ? whiteBot : blackBot;
+      const uci = await window.GM_ArenaEngine.chooseMove(activeBot.id, st);
+      if (stopRequested) {
+        return { aborted: true };
+      }
+
+      let move = uci ? C.uciToMove(st, uci) : null;
+      const legal = C.generateLegalMoves(st);
+      if (!move && legal.length) {
+        move = legal[Math.floor(Math.random() * legal.length)];
+      }
+      if (!move) {
+        return { winnerColor: st.turn === 'w' ? 'b' : 'w', reason: 'Forfeit', plies, pgnSans };
+      }
+
+      const san = C.moveToSan(st, move, legal);
+      st = C.makeMove(st, move);
+      lastMove = move;
+      plies++;
+      pgnSans.push(san);
+
+      renderLiveBoard(st, lastMove);
+      const moveNum = Math.ceil(plies / 2);
+      const prefix = plies % 2 === 1 ? `${moveNum}.` : `${moveNum}...`;
+      pushFeedLine(`${prefix} ${san}  (${activeBot.name})`);
+      $('arenaProLiveMeta').textContent = `${matchTitle} · Move ${moveNum} (${plies} plies)`;
+
+      const delay = Math.max(15, Number($('arenaProSpeed')?.value || speedMs || 60));
+      await new Promise(r => setTimeout(r, delay));
+    }
+
+    return { winnerColor: null, reason: '180-ply limit', plies, pgnSans };
+  }
+
+  async function resolveMatch(match, roundName, matchIdx) {
+    const label = `${roundName} · Match ${matchIdx + 1}`;
+    let gameRes = await playSingleBotGame(match.a, match.b, label, state.speedMs);
+    if (gameRes.aborted) return false;
+
+    let winner = gameRes.winnerColor === 'w' ? match.a : gameRes.winnerColor === 'b' ? match.b : null;
+    let reason = gameRes.reason;
+    let tiebreak = false;
+    let finalSans = gameRes.pgnSans;
+    let finalPlies = gameRes.plies;
+
+    // If drawn, play a rapid tiebreak with reversed colors
+    if (!winner) {
+      tiebreak = true;
+      pushFeedLine(`🤝 ${reason}! Playing Colors-Reversed Tiebreak…`);
+      $('arenaProLiveMeta').textContent = `${label} · Tiebreak (Colors Reversed)`;
+      await new Promise(r => setTimeout(r, 350));
+      if (stopRequested) return false;
+
+      const tbRes = await playSingleBotGame(match.b, match.a, `${label} · Tiebreak`, state.speedMs);
+      if (tbRes.aborted) return false;
+
+      if (tbRes.winnerColor === 'w') {
+        winner = match.b;
+        reason = tbRes.reason;
+        finalSans = tbRes.pgnSans;
+        finalPlies = tbRes.plies;
+      } else if (tbRes.winnerColor === 'b') {
+        winner = match.a;
+        reason = tbRes.reason;
+        finalSans = tbRes.pgnSans;
+        finalPlies = tbRes.plies;
+      } else {
+        // Sudden-death tiebreak: Black (lower/second seed) advances on double draw
+        winner = match.b;
+        reason = 'Tiebreak Draw (Black odds)';
+        finalSans = tbRes.pgnSans;
+        finalPlies = tbRes.plies;
+      }
+    }
+
+    const loser = winner.id === match.a.id ? match.b : match.a;
+    match.winner = winner;
+    match.loser = loser;
+    match.reason = reason;
+    match.tiebreak = tiebreak;
+    match.plies = finalPlies;
+    match.pgnSans = finalSans;
+    match.resultText = `${winner.name} def. ${loser.name}`;
+
+    stats.botWins[winner.id] = (stats.botWins[winner.id] || 0) + 1;
+    pushFeedLine(`✅ ${winner.name} advances (${reason}${tiebreak ? ', Tiebreak' : ''})`);
+    saveState();
+    return true;
+  }
+
+  function advanceRoundBracket(nextRoundIndex) {
+    const prevMatches = state.rounds[nextRoundIndex - 1].matches;
+    const nextMatches = state.rounds[nextRoundIndex].matches;
+    for (let i = 0; i < nextMatches.length; i++) {
+      nextMatches[i].a = prevMatches[i * 2]?.winner || null;
+      nextMatches[i].b = prevMatches[i * 2 + 1]?.winner || null;
+    }
+    state.roundIndex = nextRoundIndex;
+  }
+
+  async function runTournamentLoop() {
+    if (isRunning || !state) return;
+    if (!window.GM_ArenaEngine || !C) {
+      $('arenaProInfo').textContent = 'Chess engine is unavailable. Reload index.html with stockfish-19-lite-single.js.';
+      return;
+    }
+
+    isRunning = true;
+    stopRequested = false;
+    state.status = 'running';
+    saveState();
+    renderAll();
+
+    try {
+      for (let ri = state.roundIndex; ri < 3; ri++) {
+        const round = state.rounds[ri];
+        for (let mi = 0; mi < round.matches.length; mi++) {
+          const match = round.matches[mi];
+          if (match.winner || !match.a || !match.b) continue;
+
+          activeMatchKey = `${ri}-${mi}`;
+          renderBracket();
+
+          const completed = await resolveMatch(match, round.name, mi);
+          activeMatchKey = '';
+          if (!completed || stopRequested) {
+            state.status = 'paused';
+            saveState();
+            return;
+          }
+          renderBracket();
+        }
+
+        if (ri < 2) {
+          advanceRoundBracket(ri + 1);
+          saveState();
+          renderBracket();
+        }
+      }
+
+      const champ = state.rounds[2].matches[0].winner;
+      state.champion = champ;
+      state.status = 'finished';
+      if (champ) {
+        stats.tournaments += 1;
+        stats.titles[champ.id] = (stats.titles[champ.id] || 0) + 1;
+      }
+      saveState();
+
+      $('arenaProLiveTitle').textContent = `🏆 ${champ.name} (${champ.elo}) is the Tournament Champion!`;
+      $('arenaProLiveMeta').textContent = `${ROSTERS[state.rosterKey]?.label || 'Bot Championship'} · Completed`;
+      pushFeedLine(`🏆 CHAMPION CROWNED: ${champ.name} (${champ.elo})!`);
+    } catch (err) {
+      state.status = 'paused';
+      saveState();
+      $('arenaProLiveTitle').textContent = 'Tournament Paused';
+      $('arenaProLiveMeta').textContent = err.message || 'Engine interrupted.';
+    } finally {
+      isRunning = false;
+      stopRequested = false;
+      activeMatchKey = '';
+      renderAll();
+    }
+  }
+
+  // Mount UI
+  const ui = document.createElement('div');
+  ui.id = 'arenaProUI';
+  ui.innerHTML = `
+    <div class="arena-pro-hero">
+      <div class="arena-pro-kicker">GRANDMASTER STUDIO · AUTOMATED ENGINE CHAMPIONSHIP</div>
+      <h2>🏆 Bot Arena Championship (Bot vs Bot)</h2>
+      <p>Watch an 8-bot single-elimination tournament unfold live on the board. Every match is played move-by-move between the studio's Stockfish-powered bots with automatic tiebreaks, live evaluation, and full PGN game review.</p>
+
+      <div class="arena-pro-controls-bar">
+        <select id="arenaProRoster" class="arena-pro-select" aria-label="Tournament Division">
+          <option value="all">Grandmaster Open (All Tiers · 400–2700)</option>
+          <option value="casual">Casual &amp; Club Cup (400–1900)</option>
+          <option value="masters">Super-GM Championship (1900–3200)</option>
+          <option value="beginners">Rookie Arena (100–1500)</option>
+        </select>
+        <select id="arenaProSpeed" class="arena-pro-select" aria-label="Simulation Speed">
+          <option value="180">Normal Pace (180ms/move)</option>
+          <option value="65" selected>Fast Broadcast (65ms/move)</option>
+          <option value="15">Blitz Sim (15ms/move)</option>
+        </select>
+        <button type="button" class="arena-pro-btn primary" id="arenaProStart">🏆 Start Bot Tournament</button>
+        <button type="button" class="arena-pro-btn" id="arenaProPause" disabled>⏸ Pause</button>
+        <button type="button" class="arena-pro-btn" id="arenaProReset">↺ New Bracket</button>
+      </div>
+
+      <p class="arena-pro-muted" id="arenaProInfo">Select a division and pace, then launch an automated Bot vs Bot knockout championship.</p>
+
+      <div class="arena-pro-badges">
+        <span class="arena-pro-status" id="arenaProStatus">Ready for Draw</span>
+        <span class="arena-pro-status" id="arenaProTourneyCount">Cups Completed: 0</span>
+      </div>
+    </div>
+
+    <div class="arena-pro-grid" id="arenaProBracket"></div>
+
+    <div class="arena-pro-panel arena-pro-live" id="arenaProLive" hidden>
+      <div>
+        <div class="arena-pro-live-head">
+          <h3 id="arenaProLiveTitle" style="margin:0">Live Match Board</h3>
+        </div>
+        <p class="arena-pro-muted" id="arenaProLiveMeta">Waiting for match start…</p>
+        <div class="arena-pro-player-bar"><span id="arenaProTopBot">⬛ Black Bot</span></div>
+        <div class="arena-pro-board-wrap">
+          <div class="arena-pro-eval"><div class="arena-pro-eval-white" id="arenaProEvalWhite"></div></div>
+          <div class="arena-pro-board" id="arenaProBoard"></div>
+        </div>
+        <div class="arena-pro-player-bar"><span id="arenaProBottomBot">⬜ White Bot</span></div>
+      </div>
+      <div>
+        <h3>Live Match Notation</h3>
+        <div class="arena-pro-feed" id="arenaProFeed"></div>
+      </div>
+    </div>
+
+    <div class="arena-pro-panel">
+      <h3><span>🏅 Bot Championship Hall of Fame</span><button type="button" class="btn-mini" id="arenaProClearStats">Clear Stats</button></h3>
+      <table class="arena-pro-standings">
+        <thead>
+          <tr><th>Bot</th><th>Rating</th><th>Titles</th><th>Match Wins</th></tr>
+        </thead>
+        <tbody id="arenaProStandingsBody"></tbody>
+      </table>
+    </div>
+  `;
+
+  root.appendChild(ui);
+  root.classList.add('arena-pro-ready');
+  for (const child of Array.from(root.children)) {
+    if (child !== ui) child.hidden = true;
+  }
+
+  $('arenaProStart').onclick = () => {
+    if (isRunning) return;
+    const rosterKey = $('arenaProRoster')?.value || 'all';
+    const speedMs = Number($('arenaProSpeed')?.value || 65);
+    if (!state || state.status === 'finished') {
+      state = createBracket(rosterKey, speedMs);
+      saveState();
+      renderAll();
+    } else {
+      state.speedMs = speedMs;
+    }
+    runTournamentLoop();
+  };
+
+  $('arenaProPause').onclick = () => {
+    if (!isRunning) return;
+    stopRequested = true;
+    renderAll();
+  };
+
+  $('arenaProReset').onclick = () => {
+    if (isRunning) {
+      stopRequested = true;
+    }
+    const rosterKey = $('arenaProRoster')?.value || 'all';
+    const speedMs = Number($('arenaProSpeed')?.value || 65);
+    state = createBracket(rosterKey, speedMs);
+    saveState();
+    $('arenaProLive').hidden = true;
+    renderAll();
+  };
+
+  $('arenaProRoster').onchange = () => {
+    if (isRunning) return;
+    const rosterKey = $('arenaProRoster').value;
+    const speedMs = Number($('arenaProSpeed')?.value || 65);
+    state = createBracket(rosterKey, speedMs);
+    saveState();
+    $('arenaProLive').hidden = true;
+    renderAll();
+  };
+
+  $('arenaProSpeed').onchange = () => {
+    if (state) {
+      state.speedMs = Number($('arenaProSpeed').value || 65);
+      saveState();
+    }
+  };
+
+  $('arenaProClearStats').onclick = () => {
+    stats = { tournaments: 0, botWins: {}, titles: {} };
+    saveState();
+    renderStandings();
+  };
+
+  // Recover cleanly if reloaded mid-tournament
+  if (state && state.status === 'running') {
+    state.status = 'paused';
+    saveState();
+  }
+
+  renderAll();
 })();
 </script>
 
