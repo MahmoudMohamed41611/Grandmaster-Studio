@@ -831,6 +831,45 @@
     .events-nav-active { background: var(--accent) !important; color: #111 !important; border-color: var(--accent) !important; }
     @media (max-width: 560px) { .events-page { padding-left: 10px; padding-right: 10px; } .events-hero { padding: 14px; } .events-toolbar { align-items: flex-start; } }
 
+    /* Tournament Dashboard */
+    .td-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+    .td-tabs,.td-actions,.td-source-links{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    .td-tabs button{padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-panel);color:var(--text-main);font-size:12px;font-weight:700}
+    .td-tabs button.active{background:var(--accent);color:#111;border-color:var(--accent)}
+    .td-source-note{padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg-panel);font-size:11px;line-height:1.7;color:var(--text-muted);margin-bottom:12px}
+    .td-source-links{margin-left:8px}.td-source-links a,.td-external-link{color:var(--accent);font-weight:700;text-decoration:none;white-space:nowrap}
+    .td-layout{display:grid;grid-template-columns:minmax(220px,285px) minmax(0,1fr);gap:12px;align-items:start}
+    .td-panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}
+    .td-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}.td-panel-heading h2,.td-panel-heading h3{font-size:14px;margin:0}
+    .td-tournament-list{display:grid;gap:7px;max-height:780px;overflow:auto}
+    .td-tournament-card{width:100%;text-align:left;background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:8px;padding:10px;cursor:pointer;display:grid;gap:5px}
+    .td-tournament-card.active{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+    .td-tournament-card strong{font-size:12px;line-height:1.4}.td-tournament-meta{font-size:10px;color:var(--text-muted);display:flex;justify-content:space-between;gap:6px}
+    .td-status{font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#b5e58b}.td-status.upcoming{color:#a8ceff}.td-status.finished{color:#c1bbb2}
+    .td-loading,.td-empty{padding:18px 10px;text-align:center;color:var(--text-muted);font-size:12px;line-height:1.6}
+    .td-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.td-detail-head h2{font-size:18px;margin:3px 0 5px}.td-kicker{font-size:9px;font-weight:900;letter-spacing:1px;color:var(--accent)}
+    .td-round-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-top:1px solid var(--border);margin-top:12px;padding-top:11px}.td-round-row label{font-size:10px;color:var(--text-muted);font-weight:800}.td-round-row select{background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:7px;padding:7px 9px;min-width:180px}
+    .td-game-layout{display:grid;grid-template-columns:minmax(170px,235px) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+    .td-official-event{display:none;margin-top:14px;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#171715}
+    .td-official-event.active{display:block}
+    .td-official-event-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--bg-card);border-bottom:1px solid var(--border);font-size:12px}
+    .td-official-event-head a{color:var(--accent);font-weight:800;text-decoration:none}
+    .td-official-event-frame{display:block;width:100%;height:min(82vh,900px);min-height:620px;border:0;background:#171715}
+    .td-official-event-note{padding:9px 12px;color:var(--text-muted);font-size:10px;line-height:1.6;border-top:1px solid var(--border)}
+    @media(max-width:560px){.td-official-event-frame{height:760px;min-height:600px}}
+    .td-game-list{display:grid;gap:7px;max-height:720px;overflow:auto;padding-right:2px}.td-game-item{background:linear-gradient(145deg,var(--bg-card),rgba(20,20,18,.45));border:1px solid var(--border);border-radius:9px;padding:10px;text-align:left;color:var(--text-main);cursor:pointer;transition:border-color .15s,transform .15s}.td-game-item:hover{border-color:var(--accent);transform:translateY(-1px)}.td-game-item.active{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent);background:var(--bg-panel)}
+    .td-game-item strong{font-size:11px;display:block;line-height:1.5}.td-game-item span{display:block;font-size:10px;color:var(--text-muted);margin-top:4px}
+    .td-board-panel{padding:clamp(10px,2vw,18px);background:linear-gradient(155deg,#24231f,#171715 72%);border-color:#454239}
+    .td-player-strip{display:flex;align-items:center;gap:10px;min-height:44px;padding:7px 11px;background:linear-gradient(90deg,#302e29,#24231f);border:1px solid #454239;border-radius:8px;box-shadow:0 2px 8px #0003}.td-player-piece{font-size:17px;line-height:1;opacity:.8}.td-player-name{font-size:12px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.td-player-clock{font-size:11px;color:#e9e5dc;font-variant-numeric:tabular-nums;white-space:nowrap;background:#151512;border:1px solid #4b473e;border-radius:5px;padding:5px 8px;min-width:86px;text-align:center}
+    .td-board-and-eval{display:flex;gap:10px;align-items:stretch;justify-content:center;margin:10px auto;max-width:680px}.td-mini-board{width:min(100%,600px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));overflow:hidden;border-radius:3px;border:5px solid #34322c;box-shadow:0 8px 24px #0008;background:#eee;flex:1;min-width:0}
+    .td-square{display:flex;align-items:center;justify-content:center;position:relative;user-select:none;min-width:0;min-height:0;overflow:hidden}.td-square.light{background:var(--sq-light,#ebecd0)}.td-square.dark{background:var(--sq-dark,#739552)}.td-square.last-move{background:linear-gradient(rgba(246,246,105,.48),rgba(246,246,105,.48)),var(--sq-light)}.td-square.last-move.dark{background:linear-gradient(rgba(246,246,105,.42),rgba(246,246,105,.42)),var(--sq-dark)}.td-square .td-coordinate{position:absolute;left:3px;top:2px;font-size:clamp(7px,1.05vw,10px);line-height:1;font-weight:800;opacity:.75;color:#29271f;z-index:2}
+    .td-piece{width:88%;height:88%;display:flex;align-items:center;justify-content:center;pointer-events:none}.td-piece svg{width:100%;height:100%;display:block}
+    .td-eval-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;width:31px;flex:none}.td-eval-bar{width:23px;flex:1;min-height:180px;border:1px solid #777;border-radius:3px;overflow:hidden;display:flex;flex-direction:column;background:#222;box-shadow:0 2px 7px #0006}.td-eval-black{flex:1;background:#242424}.td-eval-white{height:50%;background:linear-gradient(90deg,#ddd,#fff);transition:height .25s}.td-eval-score{font-size:10px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--text-main)}
+    .td-board-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:9px}.td-board-controls button{border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);border-radius:7px;padding:7px 9px;font-size:11px}.td-board-controls button.primary{background:var(--accent);color:#111;font-weight:800}.td-board-controls button:disabled{opacity:.4;cursor:not-allowed}.td-board-controls #tdMoveLabel{font-size:10px;color:var(--text-muted);flex:1;text-align:center;min-width:85px}
+    .td-engine-row{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--text-muted)}.td-move-list{display:flex;flex-wrap:wrap;gap:4px;max-height:110px;overflow:auto;margin-top:8px}.td-move-chip{border:0;border-radius:4px;padding:4px 6px;background:var(--bg-card);color:var(--text-main);font-size:10px}.td-move-chip.active{background:var(--accent);color:#111;font-weight:800}.td-clock-note{font-size:10px;color:var(--text-muted);line-height:1.5;margin:9px 0 0}
+    @media(max-width:800px){.td-layout{grid-template-columns:1fr}.td-tournament-list{max-height:250px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.td-game-layout{grid-template-columns:1fr}.td-game-list{max-height:220px;grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}}
+    @media(max-width:480px){.td-panel{padding:9px}.td-detail-head h2{font-size:15px}.td-player-name{font-size:10px}.td-player-clock{font-size:9px;min-width:74px}.td-board-controls button{padding:7px 6px}.td-source-links{margin-left:0}.td-board-and-eval{gap:6px}.td-mini-board{border-width:3px}.td-eval-wrap{width:25px}.td-eval-bar{width:17px;min-height:0}}
+
     /* Play vs Bot */
     .avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: block; border: 1px solid var(--border); }
     .avatar-lg { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; border: 1px solid var(--border); }
@@ -1082,7 +1121,10 @@
     .toggle-row span { font-size: 11.5px; color: var(--text-muted); }
     .marker-style-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .marker-style-btn.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 800; }
-  </style>
+  
+.lab-page{display:none;max-width:1250px;margin:0 auto;padding:18px 14px 40px}.lab-page.active{display:block}.lab-hero{padding:18px 20px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(125deg,#273522,#1d211b 58%,#24221e);margin-bottom:14px}.lab-hero h1{margin:0 0 5px;font-size:clamp(21px,4vw,30px)}.lab-hero p{margin:0;color:var(--text-muted);font-size:13px;line-height:1.5}.lab-panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px}.lab-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.lab-heading h2{font-size:15px;margin:0}.lab-muted{color:var(--text-muted);font-size:12px;line-height:1.5}.lab-moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px}.lab-move{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;color:var(--text-main);text-align:left;cursor:pointer}.lab-move:hover{border-color:var(--accent)}.lab-move strong{font-size:13px}.lab-move span{font-size:10px;color:var(--text-muted)}.lab-path,.lab-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.lab-path button,.lab-actions button,.arena-challenge{border:1px solid var(--border);border-radius:7px;background:var(--bg-card);color:var(--text-main);padding:8px 10px;font-size:11px;font-weight:700;cursor:pointer}.lab-actions .primary,.arena-challenge{background:var(--accent);color:#111;border-color:var(--accent)}.arena-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px}.arena-card{background:var(--bg-card);border:1px solid var(--border);border-radius:9px;padding:12px;display:grid;gap:7px}.arena-card strong{font-size:14px}.arena-meta,.arena-record{font-size:11px;color:var(--text-muted)}.arena-progress{height:7px;background:#111;border-radius:99px;overflow:hidden;margin:9px 0}.arena-progress span{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}@media(max-width:600px){.lab-page{padding:12px 9px 30px}.lab-panel{padding:10px}}
+
+</style>
 <script>
 // Parse each piece SVG once, then clone it: much cheaper board redraws on phones
 (function () {
@@ -1153,6 +1195,8 @@
       <option value="20">Depth 20 (Max)</option>
     </select>
     <button type="button" id="btnEventsPage" aria-pressed="false">♟ Events &amp; WCC</button>
+    <button type="button" id="btnOpeningLab">🌳 Opening Lab</button>
+    <button type="button" id="btnArena">🏆 Bot Arena</button>
     <button type="button" id="btnPuzzlesPage" aria-pressed="false">🧩 Puzzles</button>
     <button type="button" id="btnCustomizePage" aria-pressed="false">🎨 Customize</button>
     <button type="button" id="btnPlayBot">🤖 Play</button>
@@ -1293,180 +1337,78 @@
   </section>
 </main>
 
-<section class="events-page" id="eventsPage" aria-label="Chess events and tournament calendar">
+<section class="events-page" id="eventsPage" aria-label="Live chess tournament dashboard">
   <div class="events-hero">
-    <h1>♟ Chess Events, Live Games &amp; WCC 2026</h1>
-    <p>Follow live tournament broadcasts, explore the complete FIDE World Chess Championship 2026 match archive (Gukesh vs. Sindarov), and track upcoming international events.</p>
+    <h1>♟ Tournament Dashboard</h1>
+    <p>Only the major chess events worth following — live boards, selectable games, player details and automatic Stockfish analysis.</p>
   </div>
 
-  <div class="events-subnav" role="group" aria-label="Events sections">
-    <button type="button" class="active" id="showEventsList">♟ Events &amp; WCC 2026</button>
-    <button type="button" id="showLiveGames">▶ Live Games &amp; Boards</button>
+  <div class="td-topbar">
+    <div class="td-tabs" role="group" aria-label="Tournament filters">
+      <button type="button" class="active" data-td-filter="active">Live</button>
+      <button type="button" data-td-filter="upcoming">Upcoming</button>
+      <button type="button" data-td-filter="finished">Recent</button>
+      <button type="button" data-td-filter="all">All</button>
+    </div>
+    <div class="td-actions">
+      <span id="tdLastUpdated" class="database-subtitle">Connecting to broadcast sources…</span>
+      <button type="button" id="tdRefresh" class="btn-mini">↻ Refresh</button>
+    </div>
   </div>
 
-  <section class="live-games-panel" id="liveGamesPanel" aria-label="Live chess games">
-    <div class="live-games-head">
-      <h2><span class="live-dot"></span>Live Tournament &amp; TV Chess Boards</h2>
-      <div class="live-games-controls">
-        <label for="liveChannel" class="database-subtitle">Live Feed</label>
-        <select id="liveChannel" aria-label="Choose live game channel">
-          <option value="top">Top Rated Live</option>
-          <option value="classical">Classical Live</option>
-          <option value="rapid">Rapid Live</option>
-          <option value="blitz">Blitz Live</option>
-          <option value="bullet">Bullet Live</option>
-        </select>
-        <button type="button" id="refreshLiveBoard">↻ Refresh board</button>
-      </div>
-    </div>
-    <iframe class="live-board-frame" id="liveBoardFrame" title="Live chess games and interactive board" src="https://lichess.org/tv/frame?theme=brown&amp;bg=dark" loading="lazy" allowtransparency="true" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <div class="td-source-note">
+    <span class="live-dot"></span><strong>Live data:</strong> official/public Lichess broadcasts. This directory cannot guarantee every chess event worldwide.
+    <span class="td-source-links"><a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Lichess Broadcasts ↗</a><a href="https://www.chess.com/events" target="_blank" rel="noopener">Chess.com Events ↗</a><a href="https://www.fide.com/calendar" target="_blank" rel="noopener">FIDE Calendar ↗</a></span>
+  </div>
 
-    <h3 class="events-section-title" style="margin-top:14px">Active Tournament Broadcasts &amp; Featured Games</h3>
-    <div class="live-tournaments-grid">
-      <div class="live-tourney-box">
-        <div class="event-card-top"><span class="event-status">Live Broadcast</span><span class="database-subtitle">Giza, Egypt</span></div>
-        <strong style="font-size:13px">FIDE World U7–U17 Rapid &amp; Blitz 2026</strong>
-        <span class="db-muted">Top boards streaming live from Giza (Rounds in progress through 15 Dec 2026).</span>
-        <div class="event-links">
-          <a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Watch Top Boards ↗</a>
-          <button type="button" class="btn-mini" data-load-featured="wcc13">Load WCC Game 13 in Studio</button>
-        </div>
-      </div>
-      <div class="live-tourney-box">
-        <div class="event-card-top"><span class="event-status">Live Broadcast</span><span class="database-subtitle">Sitges, Spain</span></div>
-        <strong style="font-size:13px">Sunway Sitges International Festival 2026</strong>
-        <span class="db-muted">Open GM section live DGT boards from Sitges.</span>
-        <div class="event-links">
-          <a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Open Broadcasts ↗</a>
-          <button type="button" class="btn-mini" data-load-featured="wcc6">Load WCC Game 6 in Studio</button>
-        </div>
-      </div>
-      <div class="live-tourney-box">
-        <div class="event-card-top"><span class="event-status">Live Broadcast</span><span class="database-subtitle">Wrocław, Poland</span></div>
-        <strong style="font-size:13px">Bonabanco Wrocław Chess Festival 2026</strong>
-        <span class="db-muted">IM/GM norm &amp; open round games streaming live.</span>
-        <div class="event-links">
-          <a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Lichess TV &amp; Broadcasts ↗</a>
-          <button type="button" class="btn-mini" data-load-featured="wcc12">Load WCC Game 12 in Studio</button>
-        </div>
-      </div>
-    </div>
+  <div class="td-layout">
+    <aside class="td-tournament-column">
+      <div class="td-panel-heading"><h2>Major tournaments</h2><span id="tdTournamentCount" class="database-subtitle">0 events</span></div>
+      <div id="tdTournamentList" class="td-tournament-list"><div class="td-loading">Loading major tournament broadcasts…</div></div>
+    </aside>
 
-    <p class="live-games-note">Live board powered by Lichess TV &amp; DGT Broadcasts. Click any "Load in Studio" button above or in the WCC 2026 archive to run full Stockfish NNUE analysis on the game.</p>
-    <div class="live-source-links">
-      <a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Open all live tournament broadcasts ↗</a>
-      <a href="https://lichess.org/tv" target="_blank" rel="noopener">Open Lichess TV ↗</a>
-    </div>
-  </section>
-
-  <div id="eventsCalendarContent">
-    <section class="wcc-archive-card" aria-label="FIDE World Chess Championship 2026 Archive">
-      <div class="wcc-header">
-        <div>
-          <h2 style="margin:0 0 4px;font-size:18px">🏆 FIDE World Chess Championship 2026 — Gukesh vs. Sindarov</h2>
-          <div class="db-muted">22 November – 12 December 2026 · Geneva, Switzerland · Classical Match (Best of 14)</div>
+    <section class="td-main-column">
+      <div class="td-panel td-event-detail">
+        <div class="td-detail-head">
+          <div><div class="td-kicker" id="tdEventStatus">SELECT A TOURNAMENT</div><h2 id="tdEventTitle">Tournament boards</h2><p id="tdEventMeta" class="database-subtitle">Choose a tournament on the left to see its rounds and games.</p></div>
+          <a id="tdOpenSource" class="td-external-link" href="https://lichess.org/broadcast" target="_blank" rel="noopener">Open source ↗</a>
         </div>
-        <span class="wcc-score-badge">Final Score: Sindarov 7.5 – 5.5 Gukesh</span>
+        <div class="td-round-row"><label for="tdRoundSelect">ROUND</label><select id="tdRoundSelect" disabled><option>Select a tournament first</option></select><span id="tdRoundStatus" class="database-subtitle">Waiting for selection</span></div>
       </div>
-      <p class="event-desc"><strong>Javokhir Sindarov</strong> defeated reigning champion <strong>Gukesh Dommaraju</strong> 7.5–5.5 across 13 classical games in Geneva to become the 19th World Chess Champion. Click <strong>Analyze</strong> on any game below to load it onto the Studio board with Stockfish review.</p>
-      <div class="wcc-table-wrap">
-        <table class="wcc-table">
-          <thead>
-            <tr>
-              <th>Game</th>
-              <th>Date</th>
-              <th>White</th>
-              <th>Black</th>
-              <th>Result</th>
-              <th>Opening</th>
-              <th>Studio</th>
-            </tr>
-          </thead>
-          <tbody id="wccGamesBody"></tbody>
-        </table>
+
+      <section class="td-official-event" id="tdOfficialEvent" aria-label="Official live event games">
+        <div class="td-official-event-head"><strong>Official Chess.com event boards · Live games and match selection</strong><a id="tdOfficialEventLink" href="https://www.chess.com/events/2026-speed-chess-championship" target="_blank" rel="noopener">Open full event ↗</a></div>
+        <iframe class="td-official-event-frame" id="tdOfficialEventFrame" title="Speed Chess Championship XI official live games" src="https://www.chess.com/events/embed/2026-speed-chess-championship" loading="lazy" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <div class="td-official-event-note">This official event embed supplies its own live game list, boards and event analysis. It updates from Chess.com’s event page; the local Stockfish board below remains available for Lichess broadcasts.</div>
+      </section>
+
+      <div class="td-game-layout" id="tdLichessGameLayout">
+        <aside class="td-panel td-game-list-panel">
+          <div class="td-panel-heading"><h3>Games in round</h3><span id="tdGameCount" class="database-subtitle">0 boards</span></div>
+          <div id="tdGameList" class="td-game-list"><div class="td-empty">Select a round to load its boards.</div></div>
+        </aside>
+
+        <section class="td-panel td-board-panel">
+          <div class="td-player-strip" id="tdPlayerBlack"><span class="td-player-piece">♚</span><span class="td-player-name">Black player</span><span class="td-player-clock" id="tdBlackClock">Clock unavailable</span></div>
+          <div class="td-board-and-eval">
+            <div id="tdMiniBoard" class="td-mini-board" aria-label="Selected broadcast game board"><div class="td-empty-board">Select a game to view its board</div></div>
+            <div class="td-eval-wrap"><div class="td-eval-bar" id="tdEvalBar"><div class="td-eval-black"></div><div class="td-eval-white" id="tdEvalWhite"></div></div><div class="td-eval-score" id="tdEvalScore">—</div></div>
+          </div>
+          <div class="td-player-strip td-player-bottom" id="tdPlayerWhite"><span class="td-player-piece">♔</span><span class="td-player-name">White player</span><span class="td-player-clock" id="tdWhiteClock">Clock unavailable</span></div>
+          <div class="td-board-controls"><button type="button" id="tdPrevMove" disabled>‹ Previous</button><span id="tdMoveLabel">No game selected</span><button type="button" id="tdNextMove" disabled>Next ›</button><button type="button" id="tdAnalyzeNow" class="primary" disabled>Analyze position</button></div>
+          <div class="td-engine-row"><span id="tdEngineStatus">Stockfish analysis will start when a game is selected.</span><span id="tdDepthLabel">Depth 12</span></div>
+          <div id="tdMoveList" class="td-move-list"></div>
+          <p class="td-clock-note">Player clocks are shown only when the broadcast source supplies clock annotations. OTB broadcasts often publish moves without live clock data.</p>
+        </section>
       </div>
     </section>
-
-    <div class="events-toolbar">
-      <div class="events-filters" role="group" aria-label="Filter events">
-        <button type="button" class="active" data-event-filter="all">All</button>
-        <button type="button" data-event-filter="live">Live / Ongoing</button>
-        <button type="button" data-event-filter="upcoming">Upcoming</button>
-        <button type="button" data-event-filter="finished">Recent</button>
-      </div>
-      <div class="events-updated">Schedule snapshot: 16 Dec 2026 · <a href="https://chessever.com/events" target="_blank" rel="noopener" style="color:var(--accent)">Open live event calendar ↗</a></div>
-    </div>
-
-    <h2 class="events-section-title">Featured Tournaments &amp; Events</h2>
-    <div class="events-grid" id="eventsGrid">
-      <article class="event-card" data-status="live">
-        <div class="event-card-top"><span class="event-status">Ongoing</span><span class="database-subtitle">Spain</span></div>
-        <h3>Sunway Sitges International Chess Festival 2026</h3>
-        <div class="event-meta"><span>📅 12–22 December 2026</span><span>📍 Sitges, Spain</span><span>♟ Open festival</span></div>
-        <p class="event-desc">An ongoing international chess festival in Spain featuring open competitions.</p>
-        <div class="event-links"><a href="https://chessever.com/events" target="_blank" rel="noopener">Rounds &amp; event info ↗</a></div>
-      </article>
-      <article class="event-card" data-status="live">
-        <div class="event-card-top"><span class="event-status">Ongoing</span><span class="database-subtitle">Poland</span></div>
-        <h3>Bonabanco Wrocław Chess Festival 2026</h3>
-        <div class="event-meta"><span>📅 12–20 December 2026</span><span>📍 Wrocław, Poland</span></div>
-        <p class="event-desc">An international chess festival taking place during December.</p>
-        <div class="event-links"><a href="https://chessever.com/events" target="_blank" rel="noopener">Event info ↗</a></div>
-      </article>
-      <article class="event-card" data-status="live">
-        <div class="event-card-top"><span class="event-status">Season ongoing</span><span class="database-subtitle">Germany</span></div>
-        <h3>German Schachbundesliga 2026/27</h3>
-        <div class="event-meta"><span>📅 9 October 2026 – 4 April 2027</span><span>📍 Germany</span><span>♟ Team league</span></div>
-        <p class="event-desc">Germany’s top team league runs through April 2027.</p>
-        <div class="event-links"><a href="https://chessever.com/events" target="_blank" rel="noopener">Rounds &amp; results ↗</a></div>
-      </article>
-      <article class="event-card" data-status="live">
-        <div class="event-card-top"><span class="event-status">Season ongoing</span><span class="database-subtitle">Online / London</span></div>
-        <h3>Chess.com Speed Chess Championship 2026</h3>
-        <div class="event-meta"><span>📅 16 November 2026 – 7 February 2027</span><span>📍 Online; finals in London</span><span>♟ Speed Chess</span></div>
-        <p class="event-desc">The speed chess season is underway, with further matches and the final scheduled later.</p>
-        <div class="event-links"><a href="https://www.chess.com/events" target="_blank" rel="noopener">Chess.com events ↗</a></div>
-      </article>
-      <article class="event-card" data-status="upcoming">
-        <div class="event-card-top"><span class="event-status upcoming">Upcoming</span><span class="database-subtitle">Türkiye</span></div>
-        <h3>FIDE World Rapid &amp; Blitz Championships 2026</h3>
-        <div class="event-meta"><span>📅 26–30 December 2026</span><span>📍 Istanbul, Türkiye</span><span>♟ World Rapid &amp; Blitz</span></div>
-        <p class="event-desc">One of the major year-end chess events: the World Rapid and World Blitz Championships.</p>
-        <div class="event-links"><a href="https://www.fide.com/" target="_blank" rel="noopener">FIDE official updates ↗</a><a href="https://chessever.com/events" target="_blank" rel="noopener">Event calendar ↗</a></div>
-      </article>
-      <article class="event-card" data-status="upcoming">
-        <div class="event-card-top"><span class="event-status upcoming">Upcoming</span><span class="database-subtitle">Netherlands</span></div>
-        <h3>Tata Steel Chess 2027</h3>
-        <div class="event-meta"><span>📅 15–31 January 2027</span><span>📍 Wijk aan Zee, Netherlands</span><span>♟ Elite classical chess</span></div>
-        <p class="event-desc">One of the best-known classical chess tournaments, bringing together many of the world’s leading players.</p>
-        <div class="event-links"><a href="https://tatasteelchess.com/" target="_blank" rel="noopener">Official website ↗</a></div>
-      </article>
-      <article class="event-card" data-status="upcoming">
-        <div class="event-card-top"><span class="event-status upcoming">Upcoming</span><span class="database-subtitle">Germany</span></div>
-        <h3>FIDE Freestyle Chess World Championships 2027</h3>
-        <div class="event-meta"><span>📅 5–14 February 2027</span><span>📍 Weissenhaus, Germany</span><span>♟ Freestyle / Chess960</span></div>
-        <p class="event-desc">The 2027 Freestyle Chess World Championship, featuring women’s and open competitions.</p>
-        <div class="event-links"><a href="https://www.fide.com/" target="_blank" rel="noopener">FIDE updates ↗</a></div>
-      </article>
-      <article class="event-card" data-status="upcoming">
-        <div class="event-card-top"><span class="event-status upcoming">Upcoming</span><span class="database-subtitle">Czech Republic</span></div>
-        <h3>Prague International Chess Festival 2027</h3>
-        <div class="event-meta"><span>📅 16–26 February 2027</span><span>📍 Prague, Czech Republic</span></div>
-        <p class="event-desc">A major international festival on the 2027 chess calendar.</p>
-        <div class="event-links"><a href="https://chessever.com/events" target="_blank" rel="noopener">Event calendar ↗</a></div>
-      </article>
-      <article class="event-card" data-status="finished">
-        <div class="event-card-top"><span class="event-status finished">Finished · 7.5–5.5</span><span class="database-subtitle">Geneva, Switzerland</span></div>
-        <h3>Salesforce FIDE World Championship Match 2026</h3>
-        <div class="event-meta"><span>📅 22 November – 12 December 2026</span><span>🏆 Champion: Javokhir Sindarov (7.5–5.5 vs Gukesh D.)</span></div>
-        <p class="event-desc">Javokhir Sindarov won Games 5, 6, and 12 and held Game 13 with White to clinch the World Championship title 7.5–5.5.</p>
-        <div class="event-links"><button type="button" class="btn-mini primary" data-load-featured="wcc13">Analyze Game 13 Clincher</button><a href="https://www.fide.com/" target="_blank" rel="noopener">FIDE Official ↗</a></div>
-      </article>
-    </div>
-    <div class="events-empty" id="eventsEmpty">No events in this filter.</div>
-    <p class="events-note">Sources: FIDE, Chess.com, ChessEver event calendar.</p>
   </div>
+  <p class="events-note">Major OTB broadcasts are discovered through Lichess public broadcast endpoints and analyzed locally with Stockfish. Speed Chess Championship XI uses Chess.com’s official embedded event page for its live online games, since those matches are not guaranteed to be mirrored on Lichess. Live event data depends on the source publishing the games.</p>
 </section>
+
+<section class="lab-page" id="openingLabPage" aria-label="Opening Visualizer"><div class="lab-hero"><h1>🌳 Opening Visualizer</h1><p>Explore opening branches move by move using real master-game statistics from the Lichess Masters database.</p></div><div class="lab-panel"><div class="lab-heading"><h2>Opening tree</h2><span class="lab-muted" id="olPositionLabel">Starting position</span></div><div class="lab-path" id="olPath"></div><div class="lab-actions"><button id="olBack" type="button">← Back one move</button><button id="olReset" type="button">Reset tree</button><button id="olLoadBoard" class="primary" type="button">Load position in Analysis</button></div></div><div class="lab-panel"><div class="lab-heading"><h2>Popular master moves</h2><span class="lab-muted" id="olStatus">Loading…</span></div><div class="lab-moves" id="olMoves"></div></div><div class="lab-panel"><p class="lab-muted">Move frequency and results reflect master games in the database. Popularity is not the same as engine evaluation — compare branches in Analysis.</p></div></section>
+<section class="lab-page" id="botArenaPage" aria-label="Grandmaster Bot Arena"><div class="lab-hero"><h1>🏆 Grandmaster Arena</h1><p>A personal challenge ladder against the studio's existing bots. Play a real game on the main board, then record the result to track your progress.</p></div><div class="lab-panel"><div class="lab-heading"><h2>Your Arena Record</h2><span class="arena-record" id="arenaRecord">0W · 0D · 0L</span></div><div class="arena-progress"><span id="arenaProgress"></span></div><p class="lab-muted" id="arenaProgressText">Results are saved locally in this browser.</p><div class="lab-actions"><button id="arenaResetRecord" type="button">Reset record</button></div></div><div class="lab-panel"><div class="lab-heading"><h2>🏆 Knockout Championship</h2><span class="arena-record" id="arenaTournamentStatus">Not started</span></div><p class="lab-muted" id="arenaTournamentInfo">Three rounds: Quarterfinal → Semifinal → Final. Win to advance; a draw means replay the round. Your tournament progress is saved locally.</p><div class="lab-actions"><button id="arenaTournamentStart" class="primary" type="button">Start / Resume Tournament</button><button id="arenaTournamentReset" type="button">Reset Tournament</button></div></div>
+<div class="lab-panel"><div class="lab-heading"><h2>Choose your opponent</h2><span class="lab-muted">14 existing bots</span></div><div class="arena-grid" id="arenaBotGrid"></div></div><div class="lab-panel"><h2 style="font-size:15px">Record your last match</h2><p class="lab-muted">After the game, record the result manually. This does not alter bot ratings.</p><div class="lab-actions"><button data-arena-result="win" class="primary" type="button">I won</button><button data-arena-result="draw" type="button">Draw</button><button data-arena-result="loss" type="button">I lost</button></div><div class="lab-muted" id="arenaLastResult">No result recorded yet.</div></div></section>
 
 <section class="puzzles-page" id="puzzlesPage" aria-label="Grandmaster Puzzles">
   <div class="puzzles-hero">
@@ -5234,6 +5176,7 @@
   })();
 
   document.getElementById("btnPlayBot").onclick = openGameSetup;
+  window.GM_StartArenaMatch = function(botId) { if (!BOTS.some(b => b.id === botId)) return; Game.abort(); Game.setup.bot=botId; Game.setup.variant="standard"; Game.setup.color="w"; Game.setup.time="10+0"; window.GM_SwitchView?.("analysis"); openGameSetup(); };
   document.getElementById("btnResign").onclick = () => Game.resign();
   document.getElementById("btnOfferDraw").onclick = () => Game.offerDraw();
   ["gameSetupModal", "gameResultModal"].forEach(id => {
@@ -5420,91 +5363,313 @@
   btnBackFromCustomize?.addEventListener("click", () => setView("analysis"));
   puzzlesBack?.addEventListener("click", () => setView("analysis"));
 
-  // Events & WCC 2026
-  const WCC_2026_GAMES = [
-    { id: "wcc5", round: "Game 5", date: "28 Nov 2026", white: "Gukesh D.", black: "J. Sindarov", result: "0–1", decisive: true, opening: "B90 Sicilian Najdorf", pgn: "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3 Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Ne8 14. f4 a5 15. f5 Bxb3 16. cxb3 a4 17. bxa4 Rxa4 18. Kb1 Qa8 19. Nc1 Qxe4+ 20. Bd3 Qa8 21. Rhg1 d5 22. f6 Bd6 23. fxg7 Nxg7 24. Bb5 Ra5 25. Bxd7 d4 26. Bf2 Rd8 27. Bg4 b3 28. Nxb3 Rxa2 29. Qd3 Rb8 30. Bf3 Qa4 31. Bd5 Ra3 32. bxa3 Qxa3 33. Rd2 Bb4 34. Ra2 Bc3 35. Rxa3" },
-    { id: "wcc6", round: "Game 6", date: "29 Nov 2026", white: "J. Sindarov", black: "Gukesh D.", result: "1–0", decisive: true, opening: "D37 Queen's Gambit Declined", pgn: "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Be7 5. Bf4 O-O 6. e3 Nbd7 7. c5 c6 8. Bd3 b6 9. b4 a5 10. a3 Ba6 11. Bxa6 Rxa6 12. b5 cxb5 13. c6 Qc8 14. cxd7 Qxc3+ 15. Ke2 Qc4+ 16. Qd3 Nxd7 17. Rhc1 Qxd3+ 18. Kxd3 Bd6 19. Bxd6 Rxd6 20. Rc7 Nf6 21. Ne5 Ne4 22. f3 Ng5 23. Rac1 f6 24. Nd7 Rf7 25. Nb8 Rf8 26. Na6 Nf7 27. Rb7 e5 28. Rcc7 h6 29. Rd7 Rxd7 30. Rxd7 exd4 31. exd4 Rc8 32. Nc7 Rd8 33. Re7 Ng5 34. h4 Nh7 35. Ne6 Rd6 36. Rxg7+ Kh8 37. Re7 Kg8 38. Rg7+ Kh8 39. Rg6 Nf8 40. Rxf6 Kg8 41. Rg6+ Kh7 42. Nxf8+" },
-    { id: "wcc12", round: "Game 12", date: "10 Dec 2026", white: "Gukesh D.", black: "J. Sindarov", result: "0–1", decisive: true, opening: "C65 Ruy Lopez Berlin", pgn: "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 Nd6 6. Bxc6 dxc6 7. dxe5 Nf5 8. Qxd8+ Kxd8 9. Nc3 Ke8 10. h3 Be7 11. b3 h5 12. Ne2 b6 13. c4 Bb7 14. Bb2 c5 15. Nf4 Rd8 16. Rad1 g5 17. Nd5 Bxd5 18. cxd5 Rg8 19. Rfe1 g4 20. hxg4 hxg4 21. Nh2 g3 22. Nf3 gxf2+ 23. Kxf2 Nh4 24. Nxh4 Bxh4+ 25. g3 Bxg3+ 26. Kf3 Bxe1 27. Rxe1 Rxd5" },
-    { id: "wcc13", round: "Game 13", date: "12 Dec 2026", white: "J. Sindarov", black: "Gukesh D.", result: "½–½", decisive: false, opening: "D02 London / Queen's Pawn", pgn: "1. d4 Nf6 2. Nf3 d5 3. Bf4 c5 4. e3 Nc6 5. Nbd2 e6 6. c3 Bd6 7. Bxd6 Qxd6 8. Bb5 O-O 9. O-O Bd7 10. Bxc6 Bxc6 11. Ne5 Rfc8 12. Nxc6 Qxc6 13. a4 a6 14. Qe2 Qc7 15. f4 Ne8 16. Rf3 Nd6 17. Rh3 f5 18. g4 Rf8 19. Rf1 Rf7 20. Rg3 Kh8 21. Kh1 Rg8 22. Rfg1 b5 23. axb5 axb5 24. Nf3 fxg4 25. Rxg4 Ne4 26. Ne5 Rf5 27. Rh4 g5 28. Rh6 gxf4 29. Rxg8+ Kxg8 30. Qg4+ Rg5 31. Qxe6+ Kh8 32. Qe8+ Rg8 33. Nf7+ Kg7 34. Rxh7+ Kxh7 35. Ng5+ Nxg5 36. Qh5+ Kg7 37. Qxg5+ Kf7 38. Qf5+ Ke7 39. Qh7+ Kf8 40. Qxc7" }
-  ];
+  // Live Tournament Dashboard — public Lichess broadcasts + local Stockfish analysis
+  (() => {
+    const $ = id => document.getElementById(id);
+    const C = window.ChessCore;
+    const listEl = $('tdTournamentList');
+    if (!listEl || !C) return;
 
-  const wccBody = document.getElementById("wccGamesBody");
-  if (wccBody) {
-    wccBody.innerHTML = "";
-    WCC_2026_GAMES.forEach(g => {
-      const tr = document.createElement("tr");
-      if (g.decisive) tr.className = "decisive";
-      tr.innerHTML = `
-        <td><strong>${g.round}</strong></td>
-        <td>${g.date}</td>
-        <td>${g.white}</td>
-        <td>${g.black}</td>
-        <td><strong>${g.result}</strong></td>
-        <td>${g.opening}</td>
-        <td><button type="button" class="btn-mini primary">Analyze</button></td>
-      `;
-      tr.querySelector("button").addEventListener("click", () => {
-        setView("analysis");
-        window.GrandmasterStudio?.loadAndReviewPgn(g.pgn, `WCC 2026 ${g.round}: ${g.white} vs ${g.black}`);
+    const state = { tournaments: [], filter: 'active', tournament: null, rounds: [], round: null, games: [], gameIndex: -1, gameStates: [], ply: 0, refreshTimer: null, roundTimer: null, requestQueue: Promise.resolve(), analysisToken: 0 };
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const apiFetch = (url, options={}) => {
+      const task = state.requestQueue.then(async () => {
+        const response = await fetch(url, { ...options, headers: { Accept: 'application/json, text/plain', ...(options.headers || {}) }, cache: 'no-store' });
+        if (response.status === 429) throw new Error('Lichess rate limit reached. Wait a minute before refreshing.');
+        if (!response.ok) throw new Error(`Source returned HTTP ${response.status}`);
+        return response;
       });
-      wccBody.appendChild(tr);
-    });
-  }
+      state.requestQueue = task.catch(() => null);
+      return task;
+    };
 
-  document.querySelectorAll("[data-load-featured]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const g = WCC_2026_GAMES.find(x => x.id === btn.dataset.loadFeatured);
-      if (!g) return;
-      setView("analysis");
-      window.GrandmasterStudio?.loadAndReviewPgn(g.pgn, `WCC 2026 ${g.round}: ${g.white} vs ${g.black}`);
-    });
-  });
+    function normalizeTournament(raw, statusHint='active') {
+      const tour = raw?.tour || raw?.tournament || raw;
+      const rounds = raw?.rounds || tour?.rounds || (raw?.round ? [raw.round] : (tour?.round ? [tour.round] : []));
+      const id = tour?.id || raw?.id || tour?.slug;
+      if (!id) return null;
+      const status = raw?.status || tour?.status || (statusHint === 'upcoming' ? 'upcoming' : statusHint === 'past' || statusHint === 'finished' ? 'finished' : 'active');
+      return {
+        id: String(id), name: tour?.name || raw?.name || 'Untitled broadcast', slug: tour?.slug || raw?.slug || String(id),
+        url: tour?.url || raw?.url || `https://lichess.org/broadcast/${tour?.slug || id}`,
+        description: tour?.description || raw?.description || '', location: tour?.location || raw?.location || '',
+        status, rounds: Array.isArray(rounds) ? rounds : [], updatedAt: tour?.updatedAt || raw?.updatedAt || raw?.startsAt || null,
+        raw
+      };
+    }
 
-  const showEventsList = document.getElementById("showEventsList");
-  const showLiveGames = document.getElementById("showLiveGames");
-  const liveGamesPanel = document.getElementById("liveGamesPanel");
-  const eventsCalendarContent = document.getElementById("eventsCalendarContent");
+    function normalizeRound(round) {
+      const r = round?.round || round;
+      const id = r?.id || r?.roundId || r?.broadcastRoundId;
+      if (!id) return null;
+      return { id: String(id), name: r?.name || r?.roundName || 'Round', slug: r?.slug || String(id),
+        ongoing: !!(r?.ongoing || r?.isLive || r?.status === 'ongoing'), finished: !!(r?.finished || r?.status === 'finished'),
+        startsAt: r?.startsAt || r?.starts_at || null, url: r?.url || null, raw: r };
+    }
 
-  showEventsList?.addEventListener("click", () => {
-    showEventsList.classList.add("active");
-    showLiveGames?.classList.remove("active");
-    liveGamesPanel?.classList.remove("active");
-    if (eventsCalendarContent) eventsCalendarContent.style.display = "block";
-  });
+    function collectGroups(data) {
+      const found = [];
+      if (Array.isArray(data)) data.forEach(x => found.push(normalizeTournament(x)));
+      else if (data && typeof data === 'object') {
+        for (const key of ['active','upcoming','past','finished','broadcasts','tournaments']) {
+          if (Array.isArray(data[key])) data[key].forEach(x => found.push(normalizeTournament(x, key)));
+        }
+        if (!found.length && (data.id || data.tour || data.tournament)) found.push(normalizeTournament(data));
+      }
+      const seen = new Set();
+      return found.filter(x => x && !seen.has(x.id) && seen.add(x.id));
+    }
 
-  showLiveGames?.addEventListener("click", () => {
-    showLiveGames.classList.add("active");
-    showEventsList?.classList.remove("active");
-    liveGamesPanel?.classList.add("active");
-    if (eventsCalendarContent) eventsCalendarContent.style.display = "none";
-  });
+    async function loadTournamentDirectory() {
+      listEl.innerHTML = '<div class="td-loading">Refreshing public broadcasts…</div>';
+      try {
+        let data;
+        try {
+          const res = await apiFetch('https://lichess.org/api/broadcast/top');
+          data = await res.json();
+        } catch (firstError) {
+          const res = await apiFetch('https://lichess.org/api/broadcast?nb=60');
+          const raw = await res.text();
+          data = raw.trim().split(/\r?\n/).filter(Boolean).map(line => { try { return JSON.parse(line); } catch (_) { return null; } }).filter(Boolean);
+          if (!data.length) throw firstError;
+        }
+        const majorEvent = /world championship|world cup|candidates|grand swiss|olympiad|world rapid|world blitz|tata steel|norway chess|sinquefield|grand chess tour|freestyle chess|speed chess championship|champions chess tour|european individual|u\.s\. chess championship|us championship|russian championship|vugar gashimov memorial|london chess classic|prague chess festival|grenke chess|biel chess festival|fide grand prix|world junior championship|continental championship/i;
+        // Speed Chess is an online Chess.com event; prefer its official event embed
+        // instead of waiting for an unrelated Lichess broadcast to appear.
+        const liveMajors = collectGroups(data).filter(t => majorEvent.test(t.name) && !/speed chess championship/i.test(t.name));
+        const featuredSchedule = [
+          { id:'speed-chess-championship-xi-2026', name:'Speed Chess Championship XI', slug:'2026-speed-chess-championship', location:'Online · Live Finals in London, UK', description:'Online Main Event: 16 November–23 December 2026 · Live Finals: 5–7 February 2027 · 16-player knockout · Official Chess.com game boards', status:'active', rounds:[], provider:'chesscom', embedUrl:'https://www.chess.com/events/embed/2026-speed-chess-championship', url:'https://www.chess.com/events/2026-speed-chess-championship' },
+          { id:'fide-world-rapid-blitz-2026', name:'FIDE World Rapid & Blitz Championship 2026', slug:'fide-world-rapid-blitz-2026', location:'Istanbul, Türkiye', description:'25–30 December 2026 · Official FIDE championship schedule', status:'upcoming', rounds:[], url:'https://www.fide.com/' },
+          { id:'tata-steel-chess-india-2027', name:'Tata Steel Chess India 2027', slug:'tata-steel-chess-india-2027', location:'Kolkata, India', description:'7–10 January 2027 · Official event schedule', status:'upcoming', rounds:[], url:'https://tatasteelchess.in/' },
+          { id:'tata-steel-chess-2027', name:'Tata Steel Chess 2027 — Masters', slug:'tata-steel-chess-2027', location:'Wijk aan Zee, Netherlands', description:'15–31 January 2027 · Masters tournament', status:'upcoming', rounds:[], url:'https://tatasteelchess.com/' }
+        ];
+        const liveIds = new Set(liveMajors.map(t => t.id));
+        state.tournaments = [...liveMajors, ...featuredSchedule.filter(t => !liveIds.has(t.id))];
+        if (!state.tournaments.length) throw new Error('No major tournament is currently available as a public live broadcast. Check the upcoming schedule or open the official broadcast directory.');
+        $('tdLastUpdated').textContent = `Updated ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+        renderTournamentList();
+        if (!state.tournament || !state.tournaments.some(t => t.id === state.tournament.id)) selectTournament(state.tournaments[0]);
+        else renderTournamentList();
+      } catch (err) {
+        listEl.innerHTML = `<div class="td-empty">Could not load the public broadcast directory.<br>${escapeHtml(err.message)}<br><a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Open Lichess Broadcasts ↗</a></div>`;
+        $('tdLastUpdated').textContent = 'Source unavailable';
+      }
+    }
 
-  const liveChannel = document.getElementById("liveChannel");
-  const liveBoardFrame = document.getElementById("liveBoardFrame");
-  const refreshLiveBoard = document.getElementById("refreshLiveBoard");
-  function updateLiveTvSrc() {
-    if (!liveBoardFrame || !liveChannel) return;
-    const ch = liveChannel.value || "top";
-    const path = ch === "top" ? "https://lichess.org/tv/frame" : `https://lichess.org/tv/${encodeURIComponent(ch)}/frame`;
-    liveBoardFrame.src = `${path}?theme=brown&bg=dark&_=${Date.now()}`;
-  }
-  liveChannel?.addEventListener("change", updateLiveTvSrc);
-  refreshLiveBoard?.addEventListener("click", updateLiveTvSrc);
+    function statusOf(t) {
+      const v = String(t.status || '').toLowerCase();
+      if (v.includes('upcoming') || v.includes('scheduled')) return 'upcoming';
+      if (v.includes('past') || v.includes('finish') || v.includes('closed')) return 'finished';
+      const rounds = t.rounds.map(normalizeRound).filter(Boolean);
+      if (rounds.length && rounds.every(r => r.finished)) return 'finished';
+      return 'active';
+    }
 
-  document.querySelectorAll("[data-event-filter]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const f = btn.dataset.eventFilter;
-      document.querySelectorAll("[data-event-filter]").forEach(b => b.classList.toggle("active", b === btn));
-      let visible = 0;
-      document.querySelectorAll("#eventsGrid .event-card").forEach(card => {
-        const show = f === "all" || card.dataset.status === f;
-        card.style.display = show ? "flex" : "none";
-        if (show) visible++;
+    function renderTournamentList() {
+      const filtered = state.tournaments.filter(t => state.filter === 'all' || statusOf(t) === state.filter);
+      $('tdTournamentCount').textContent = `${filtered.length} events`;
+      listEl.innerHTML = filtered.length ? '' : '<div class="td-empty">No tournaments in this filter right now.</div>';
+      filtered.forEach(t => {
+        const status = statusOf(t);
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'td-tournament-card' + (state.tournament?.id === t.id ? ' active' : '');
+        btn.innerHTML = `<span class="td-status ${status}">${status === 'active' ? (t.provider === 'chesscom' ? 'Official live event' : 'Live / Broadcast') : status}</span><strong>${escapeHtml(t.name)}</strong><span class="td-tournament-meta"><span>${escapeHtml(t.location || 'Online / OTB')}</span><span>${t.provider === 'chesscom' ? 'Live games' : `${t.rounds.length || '—'} rounds`}</span></span>`;
+        btn.addEventListener('click', () => selectTournament(t));
+        listEl.appendChild(btn);
       });
-      const emptyEl = document.getElementById("eventsEmpty");
-      if (emptyEl) emptyEl.style.display = visible === 0 ? "block" : "none";
-    });
-  });
+    }
+
+    function selectTournament(t) {
+      state.tournament = t; state.round = null; state.games = []; state.gameIndex = -1; state.gameStates = [];
+      renderTournamentList();
+      $('tdEventTitle').textContent = t.name;
+      $('tdEventStatus').textContent = statusOf(t).toUpperCase();
+      $('tdEventMeta').textContent = [t.location, t.description].filter(Boolean).join(' · ') || 'Public broadcast directory entry';
+      $('tdOpenSource').href = t.url;
+      const officialEvent = $('tdOfficialEvent');
+      const lichessLayout = $('tdLichessGameLayout');
+      const roundRow = $('tdRoundSelect').closest('.td-round-row');
+      const isOfficialEmbed = !!(t.provider === 'chesscom' && t.embedUrl);
+      officialEvent.classList.toggle('active', isOfficialEmbed);
+      lichessLayout.style.display = isOfficialEmbed ? 'none' : '';
+      if (roundRow) roundRow.style.display = isOfficialEmbed ? 'none' : '';
+      if (isOfficialEmbed) {
+        $('tdOfficialEventFrame').src = t.embedUrl;
+        $('tdOfficialEventLink').href = t.url;
+        $('tdRoundStatus').textContent = 'Official Chess.com event feed';
+        $('tdGameCount').textContent = 'Provided by Chess.com';
+        clearSelectedGame();
+        return;
+      }
+      state.rounds = t.rounds.map(normalizeRound).filter(Boolean);
+      const select = $('tdRoundSelect'); select.innerHTML = '';
+      if (!state.rounds.length) {
+        select.disabled = true; select.innerHTML = '<option>No rounds listed</option>';
+        $('tdRoundStatus').textContent = 'Round data not provided';
+        $('tdGameList').innerHTML = `<div class="td-empty">This event has no round metadata in the directory response. <a href="${escapeHtml(t.url)}" target="_blank" rel="noopener">Open broadcast ↗</a></div>`;
+        clearSelectedGame(); return;
+      }
+      select.disabled = false;
+      state.rounds.forEach((r, i) => { const opt = document.createElement('option'); opt.value = String(i); opt.textContent = r.name; select.appendChild(opt); });
+      const firstLive = state.rounds.findIndex(r => r.ongoing);
+      select.value = String(firstLive >= 0 ? firstLive : state.rounds.length - 1);
+      select.onchange = () => loadRound(state.rounds[Number(select.value)]);
+      loadRound(state.rounds[Number(select.value)]);
+    }
+
+    function clearSelectedGame() {
+      $('tdMiniBoard').innerHTML = '<div class="td-empty-board">Select a broadcast game</div>';
+      $('tdGameCount').textContent = '0 boards'; $('tdMoveList').innerHTML = '';
+      $('tdPrevMove').disabled = true; $('tdNextMove').disabled = true; $('tdAnalyzeNow').disabled = true;
+      $('tdMoveLabel').textContent = 'No game selected'; $('tdEvalScore').textContent = '—'; $('tdEvalWhite').style.height = '50%';
+      $('tdEngineStatus').textContent = 'Select a game to start local analysis.';
+    }
+
+    async function loadRound(round) {
+      if (!round) return;
+      const previousIndex = state.gameIndex;
+      const previousPly = state.ply;
+      state.round = round; state.games = []; state.gameIndex = -1; state.gameStates = [];
+      $('tdRoundStatus').textContent = round.ongoing ? '● Live round' : round.finished ? 'Finished round' : 'Round broadcast';
+      $('tdOpenSource').href = round.url || `https://lichess.org/broadcast/${state.tournament.slug}/${round.slug}/${round.id}`;
+      $('tdGameList').innerHTML = '<div class="td-loading">Loading game boards…</div>';
+      clearSelectedGame();
+      try {
+        const res = await apiFetch(`https://lichess.org/api/broadcast/round/${encodeURIComponent(round.id)}.pgn`);
+        const pgn = await res.text();
+        state.games = parsePgnCollection(pgn);
+        renderGameList();
+        if (state.games.length) {
+          selectGame(Math.max(0, Math.min(previousIndex >= 0 ? previousIndex : 0, state.games.length - 1)));
+          if (previousIndex >= 0) { state.ply = Math.min(previousPly, state.gameStates.length - 1); renderSelectedPosition(); analyzeSelectedPosition(); }
+        } else $('tdGameList').innerHTML = '<div class="td-empty">No PGN games have been published for this round yet.</div>'; 
+      } catch (err) {
+        $('tdGameList').innerHTML = `<div class="td-empty">Could not load PGN for this round.<br>${escapeHtml(err.message)}<br><a href="${escapeHtml($('tdOpenSource').href)}" target="_blank" rel="noopener">Open broadcast ↗</a></div>`;
+      }
+    }
+
+    function parsePgnCollection(pgn) {
+      const chunks = pgn.trim().split(/(?=\[Event\s)/g).map(x => x.trim()).filter(Boolean);
+      const games = [];
+      for (const chunk of chunks) {
+        const clockTags = [...chunk.matchAll(/\[%clk\s+([0-9:.]+)\]/g)].map(m => m[1]);
+        const headers = {};
+        chunk.replace(/^\s*\[([^\s]+)\s+"((?:\\.|[^"])*)"\]\s*$/gm, (_, k, v) => { headers[k] = v.replace(/\\"/g, '"'); return ''; });
+        let body = chunk.replace(/^\s*\[[^\]]*\]\s*$/gm, ' ').replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' ').replace(/\([^()]*\)/g, ' ').replace(/\$\d+/g, ' ');
+        body = body.replace(/\d+\.(\.\.)?/g, ' ').replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
+        const tokens = body.split(/\s+/).filter(tok => tok && !/^\d+\.{1,3}$/.test(tok) && !/^\[%/.test(tok));
+        let cur = C.createInitialState(); const states = [C.cloneState(cur)], sans = [];
+        for (let token of tokens) {
+          token = token.replace(/[!?+#]+$/g, '').replace(/^\.\.\./, '');
+          if (!token || /^\d+\.?$/.test(token) || token.startsWith('%')) continue;
+          const legal = C.generateLegalMoves(cur); const move = C.parseSanMove(cur, token);
+          if (!move || !legal.some(m => m.from === move.from && m.to === move.to && (m.promo || '') === (move.promo || ''))) continue;
+          sans.push(C.moveToSan(cur, move, legal)); cur = C.makeMove(cur, move); states.push(C.cloneState(cur));
+        }
+        if (sans.length) games.push({ headers, states, sans, pgn: chunk, white: headers.White || 'White', black: headers.Black || 'Black', result: headers.Result || '*', clockWhite: clockTags.filter((_, i) => i % 2 === 0).at(-1) || '', clockBlack: clockTags.filter((_, i) => i % 2 === 1).at(-1) || '' });
+      }
+      return games;
+    }
+
+    function renderGameList() {
+      $('tdGameCount').textContent = `${state.games.length} boards`;
+      const el = $('tdGameList'); el.innerHTML = '';
+      state.games.forEach((g, i) => {
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'td-game-item' + (i === state.gameIndex ? ' active' : '');
+        btn.innerHTML = `<strong>${escapeHtml(g.white)} — ${escapeHtml(g.black)}</strong><span>${escapeHtml(g.headers.Result || '*')} · ${g.sans.length} plies${g.headers.WhiteElo || g.headers.BlackElo ? ` · ${escapeHtml(g.headers.WhiteElo || '?')} / ${escapeHtml(g.headers.BlackElo || '?')}` : ''}</span>`;
+        btn.addEventListener('click', () => selectGame(i)); el.appendChild(btn);
+      });
+    }
+
+    function selectGame(index) {
+      const game = state.games[index]; if (!game) return;
+      state.gameIndex = index; state.gameStates = game.states; state.ply = game.states.length - 1;
+      renderGameList();
+      $('tdPlayerBlack').querySelector('.td-player-name').textContent = game.headers.BlackElo ? `${game.black} · ${game.headers.BlackElo}` : game.black;
+      $('tdPlayerWhite').querySelector('.td-player-name').textContent = game.headers.WhiteElo ? `${game.white} · ${game.headers.WhiteElo}` : game.white;
+      $('tdBlackClock').textContent = game.clockBlack || 'Clock unavailable';
+      $('tdWhiteClock').textContent = game.clockWhite || 'Clock unavailable';
+      $('tdAnalyzeNow').disabled = false;
+      renderSelectedPosition(); analyzeSelectedPosition();
+    }
+
+    function renderBoard(stateObj) {
+      const el = $('tdMiniBoard'); el.innerHTML = '';
+      const pieceMap = window.GM_PIECE_SVG || window.GM_STAUNTON_BASE || {};
+      let lastMove = null;
+      const activeGame = state.games[state.gameIndex];
+      if (activeGame && state.ply > 0) {
+        try { lastMove = C.parseSanMove(activeGame.states[state.ply - 1], activeGame.sans[state.ply - 1]); } catch (_) {}
+      }
+      for (let sq = 0; sq < 64; sq++) {
+        const row = Math.floor(sq / 8), col = sq % 8, piece = stateObj.board[sq];
+        const cell = document.createElement('div');
+        cell.className = `td-square ${(row + col) % 2 ? 'dark' : 'light'}`;
+        if (lastMove && (sq === lastMove.from || sq === lastMove.to)) cell.classList.add('last-move');
+        cell.dataset.square = sq;
+        if (col === 0) { const coord = document.createElement('span'); coord.className = 'td-coordinate'; coord.textContent = 8 - row; cell.appendChild(coord); }
+        if (row === 7) { const coord = document.createElement('span'); coord.className = 'td-coordinate'; coord.style.left = 'auto'; coord.style.right = '3px'; coord.style.top = 'auto'; coord.style.bottom = '2px'; coord.textContent = 'abcdefgh'[col]; cell.appendChild(coord); }
+        if (piece) { const wrap = document.createElement('div'); wrap.className = 'td-piece'; if (window.gmPiece) window.gmPiece(wrap, pieceMap[piece] || ''); cell.appendChild(wrap); }
+        el.appendChild(cell);
+      }
+    }
+
+    function renderSelectedPosition() {
+      const game = state.games[state.gameIndex]; if (!game) return;
+      const pos = game.states[state.ply]; renderBoard(pos);
+      const fullMove = Math.floor(state.ply / 2) + 1;
+      $('tdMoveLabel').textContent = `Move ${fullMove} · ${pos.turn === 'w' ? 'White' : 'Black'} to move`;
+      $('tdPrevMove').disabled = state.ply <= 0; $('tdNextMove').disabled = state.ply >= game.states.length - 1;
+      $('tdMoveList').innerHTML = '';
+      game.sans.forEach((san, i) => {
+        const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'td-move-chip' + (i + 1 === state.ply ? ' active' : '');
+        chip.textContent = `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${san}`;
+        chip.addEventListener('click', () => { state.ply = i + 1; renderSelectedPosition(); analyzeSelectedPosition(); }); $('tdMoveList').appendChild(chip);
+      });
+    }
+
+    function setEval(whiteCp, depth, source) {
+      const cp = Math.max(-1200, Math.min(1200, whiteCp || 0));
+      const whitePct = 100 / (1 + Math.exp(-cp / 260));
+      $('tdEvalWhite').style.height = `${whitePct}%`;
+      const score = Math.abs(cp) >= 19000 ? `M${Math.max(1, Math.round((20000 - Math.abs(cp)) / 100))}` : `${cp >= 0 ? '+' : '−'}${(Math.abs(cp) / 100).toFixed(1)}`;
+      $('tdEvalScore').textContent = score;
+      $('tdEngineStatus').textContent = `${source || 'Stockfish'} · depth ${depth || '—'}`;
+    }
+
+    async function analyzeSelectedPosition() {
+      const pos = state.gameStates[state.ply]; if (!pos) return;
+      const token = ++state.analysisToken;
+      $('tdEngineStatus').textContent = 'Starting Stockfish…';
+      try {
+        if (!sfEngine.ready) {
+          const ok = await sfEngine.bootRealStockfish();
+          if (!ok) throw new Error(sfEngine.bootError || 'Engine unavailable');
+        }
+        if (token !== state.analysisToken) return;
+        const result = await sfEngine.analyze(pos, { depth: 12, multipv: 1, onProgress: progress => { if (token === state.analysisToken) setEval(progress.whiteEval, progress.depth, 'Stockfish live'); } });
+        if (token !== state.analysisToken || result.interrupted) return;
+        setEval(result.whiteEval, result.depth, result.source);
+      } catch (err) {
+        if (token === state.analysisToken) $('tdEngineStatus').textContent = `Analysis unavailable: ${err.message}`;
+      }
+    }
+
+    $('tdPrevMove').addEventListener('click', () => { if (state.ply > 0) { state.ply--; renderSelectedPosition(); analyzeSelectedPosition(); } });
+    $('tdNextMove').addEventListener('click', () => { if (state.ply < state.gameStates.length - 1) { state.ply++; renderSelectedPosition(); analyzeSelectedPosition(); } });
+    $('tdAnalyzeNow').addEventListener('click', analyzeSelectedPosition);
+    $('tdRefresh').addEventListener('click', loadTournamentDirectory);
+    document.querySelectorAll('[data-td-filter]').forEach(btn => btn.addEventListener('click', () => {
+      state.filter = btn.dataset.tdFilter;
+      document.querySelectorAll('[data-td-filter]').forEach(b => b.classList.toggle('active', b === btn));
+      renderTournamentList();
+    }));
+
+    loadTournamentDirectory();
+    state.refreshTimer = setInterval(loadTournamentDirectory, 60000);
+    state.roundTimer = setInterval(() => { if (state.round?.ongoing) loadRound(state.round); }, 20000);
+    window.addEventListener('beforeunload', () => { clearInterval(state.refreshTimer); clearInterval(state.roundTimer); });
+  })();
 
   // Upgraded Native Puzzles Module
   function initNativePuzzles() {
@@ -6115,5 +6280,12 @@
   }, true);
 })();
 </script>
+
+<script id="openingLabAndArenaController">
+(()=>{'use strict';const $=id=>document.getElementById(id);const C=window.ChessCore;const lab=$('openingLabPage'),arena=$('botArenaPage'),layout=document.querySelector('main.layout'),events=$('eventsPage'),puzzles=$('puzzlesPage'),custom=$('customizePage');const oldSwitch=window.GM_SwitchView;function view(which){if(which==='openingLab'||which==='arena'){layout?.classList.add('events-hidden');events?.classList.remove('active');puzzles?.classList.remove('active');custom?.classList.remove('active');lab?.classList.toggle('active',which==='openingLab');arena?.classList.toggle('active',which==='arena');$('btnOpeningLab').setAttribute('aria-pressed',String(which==='openingLab'));$('btnArena').setAttribute('aria-pressed',String(which==='arena'));window.scrollTo({top:0,behavior:'smooth'});}else{lab?.classList.remove('active');arena?.classList.remove('active');$('btnOpeningLab').setAttribute('aria-pressed','false');$('btnArena').setAttribute('aria-pressed','false');oldSwitch?.(which);}}window.GM_SwitchView=view;$('btnOpeningLab').onclick=()=>view(lab.classList.contains('active')?'analysis':'openingLab');$('btnArena').onclick=()=>view(arena.classList.contains('active')?'analysis':'arena');
+if(C){let st=C.createInitialState(),states=[C.cloneState(st)],sans=[];const renderPath=()=>{const el=$('olPath');el.innerHTML='';const add=(label,n)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>jump(n);el.appendChild(b)};add('Start',0);sans.forEach((m,i)=>add(`${Math.floor(i/2)+1}${i%2?'…':'.'} ${m}`,i+1));$('olPositionLabel').textContent=sans.length?`After ${sans.length} half-moves`:'Starting position'};function jump(n){st=C.cloneState(states[n]);states=states.slice(0,n+1);sans=sans.slice(0,n);renderPath();load()}async function load(){const list=$('olMoves'),status=$('olStatus');status.textContent='Loading master-game statistics…';list.innerHTML='<div class="lab-muted">Fetching…</div>';try{const url='https://explorer.lichess.ovh/masters?variant=standard&fen='+encodeURIComponent(C.stateToFen(st))+'&moves=12&topGames=0&recentGames=0';const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json(),moves=(d.moves||[]).sort((a,b)=>(b.white+b.draws+b.black)-(a.white+a.draws+a.black));status.textContent=`${(d.white||0)+(d.draws||0)+(d.black||0)} master games`;list.innerHTML='';if(!moves.length){list.textContent='No master games found in this position.';return}moves.slice(0,12).forEach(m=>{const total=m.white+m.draws+m.black,score=total?100*(m.white+.5*m.draws)/total:0,b=document.createElement('button');b.type='button';b.className='lab-move';const a=document.createElement('strong'),z=document.createElement('span');a.textContent=m.san;z.textContent=`${total} games · ${score.toFixed(1)}% White score`;b.append(a,z);b.onclick=()=>{const mv=C.parseSanMove(st,m.san),legal=C.generateLegalMoves(st);if(!mv||!legal.some(x=>x.from===mv.from&&x.to===mv.to&&(x.promo||'')===(mv.promo||'')))return;sans.push(C.moveToSan(st,mv,legal));st=C.makeMove(st,mv);states.push(C.cloneState(st));renderPath();load()};list.appendChild(b)})}catch(e){status.textContent='Database unavailable';list.textContent='Could not reach the Lichess Masters database. Check your connection and retry.'}}$('olBack').onclick=()=>jump(Math.max(0,sans.length-1));$('olReset').onclick=()=>jump(0);$('olLoadBoard').onclick=()=>{const p=sans.map((m,i)=>(i%2?'':' '+(Math.floor(i/2)+1)+'. ')+m).join(' ').trim();if(p)window.GrandmasterStudio?.loadAndReviewPgn(p,'Opening Lab position');view('analysis')};renderPath();load()}
+const bots=[['nano','Nano',100,'Beginner','Random beginner'],['pixel','Pixel',250,'Beginner','Often hangs pieces'],['zizo','Zizo',400,'Beginner','Aggressive'],['mimi','Mimi',600,'Beginner','Cautious'],['omar','Omar',800,'Casual','Basic tactics'],['ahmed','Ahmed',1100,'Casual','Club player'],['salma','Salma',1300,'Casual','Steady and patient'],['karim','Karim',1500,'Club','Solid club player'],['layla','Layla',1700,'Club','Sharp tactics'],['hassan','Hassan',1900,'Club','Positional'],['nour','Nour',2100,'Expert','Punishes inaccuracies'],['tarek','Tarek',2300,'Expert','Candidate-master strength'],['yara','Yara',2500,'Master','IM-level strength'],['vector','Vector',2700,'Master','GM-grade calculation']];const key='gmStudioArenaResultsV1',tKey='gmStudioArenaTournamentV1';let results=[],tournament={round:0,active:false,complete:false,eliminated:false};try{results=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(results))results=[]}catch(e){}try{tournament={...tournament,...JSON.parse(localStorage.getItem(tKey)||'{}')}}catch(e){}const rounds=[{label:'Quarterfinal',bot:'ahmed',name:'Ahmed',elo:1100},{label:'Semifinal',bot:'karim',name:'Karim',elo:1500},{label:'Final',bot:'tarek',name:'Tarek',elo:2300}];const saveTournament=()=>{try{localStorage.setItem(tKey,JSON.stringify(tournament))}catch(e){}};function renderTournament(){const r=rounds[Math.min(tournament.round,2)];$('arenaTournamentStatus').textContent=tournament.complete?'Champion 🏆':tournament.eliminated?'Eliminated':tournament.active?`${r.label} · ${tournament.round+1}/3`:'Not started';$('arenaTournamentInfo').textContent=tournament.complete?'You won the Grandmaster Arena Knockout Championship!':tournament.eliminated?'Tournament finished. Reset to start a new run.':tournament.active?`${r.label}: face ${r.name} (${r.elo}). Win to advance to the next round.`:'Three rounds: Quarterfinal → Semifinal → Final. Win to advance; a draw means replay the round.';$('arenaTournamentStart').textContent=tournament.active?'Play current round':tournament.complete||tournament.eliminated?'Tournament finished':'Start Tournament'}function render(){const w=results.filter(x=>x==='win').length,d=results.filter(x=>x==='draw').length,l=results.filter(x=>x==='loss').length;$('arenaRecord').textContent=`${w}W · ${d}D · ${l}L`;$('arenaProgress').style.width=Math.min(100,results.length/14*100)+'%';$('arenaProgressText').textContent=`${results.length} recorded games · ${w*3+d} points out of ${results.length*3} possible`;renderTournament();const g=$('arenaBotGrid');g.innerHTML='';bots.forEach(([id,n,e,t,desc])=>{const c=document.createElement('div');c.className='arena-card';const title=document.createElement('strong');title.textContent=`${n} · ${e}`;const meta=document.createElement('div');meta.className='arena-meta';meta.textContent=t+' · '+desc;const b=document.createElement('button');b.type='button';b.className='arena-challenge';b.textContent='Challenge this bot';b.onclick=()=>window.GM_StartArenaMatch?.(id);c.append(title,meta,b);g.appendChild(c)})}document.querySelectorAll('[data-arena-result]').forEach(b=>b.onclick=()=>{const result=b.dataset.arenaResult;results.push(result);try{localStorage.setItem(key,JSON.stringify(results))}catch(e){}if(tournament.active&&!tournament.complete&&!tournament.eliminated){if(result==='win'){tournament.round++;if(tournament.round>=3){tournament.complete=true;tournament.active=false}}else if(result==='loss'){tournament.eliminated=true;tournament.active=false}}saveTournament();$('arenaLastResult').textContent='Result saved.'+(tournament.active&&result==='draw'?' Draw recorded — replay this round.':'');render()});$('arenaTournamentStart').onclick=()=>{if(tournament.complete||tournament.eliminated)return;tournament.active=true;saveTournament();const r=rounds[tournament.round];renderTournament();window.GM_StartArenaMatch?.(r.bot)};$('arenaTournamentReset').onclick=()=>{if(confirm('Reset the knockout tournament?')){tournament={round:0,active:false,complete:false,eliminated:false};saveTournament();renderTournament()}};$('arenaResetRecord').onclick=()=>{if(confirm('Reset your local Arena record?')){results=[];localStorage.removeItem(key);$('arenaLastResult').textContent='Record reset.';render()}};render();})();
+</script>
+
 </body>
 </html>
